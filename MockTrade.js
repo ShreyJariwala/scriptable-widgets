@@ -16,7 +16,7 @@
 
 const STORE = "mocktrade-state.json"
 const STATE_VERSION = 2 // saved-data format; bump to discard older saved data
-const APP_VERSION = "1.6.0" // shown bottom right of the widget
+const APP_VERSION = "1.7.0" // shown bottom right of the widget
 const LOTS = [1, 2, 3, 5, 10]
 const PRODUCTS = ["MIS", "NRML"] // CNC is for cash equity, not futures
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
@@ -136,7 +136,7 @@ const money = n => Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2,
 // ---------- state ----------
 
 function fresh() {
-  return { v: STATE_VERSION, symbol: "RELIANCE", monthIdx: 0, lotsIdx: 0, view: "trade", product: "NRML", orders: [], seq: 0, pending: null, simulate: null, last: null }
+  return { v: STATE_VERSION, symbol: "RELIANCE", monthIdx: 0, lotsIdx: 0, view: "positions", product: "NRML", orders: [], seq: 0, pending: null, simulate: null, last: null }
 }
 function load() {
   const fm = FileManager.local(), p = fm.joinPath(fm.documentsDirectory(), STORE)
@@ -255,7 +255,12 @@ function closeAll(s) {
 
 // ---------- widget ----------
 
+// Ticket controls only work while the ticket is showing. A tap on a stale render (the widget can lag
+// behind the saved state) must never arm or place an order from the Positions home view.
+const TICKET_ONLY = /^(next|prev|xchg|m[0-2]|lot[+-]|buy|sell|confirm)$/
+
 function applyAction(s, id) {
+  if (s.view !== "trade" && TICKET_ONLY.test(id)) return
   const i = NAMES.indexOf(s.symbol)
   if (id === "next" || id === "prev") { s.symbol = NAMES[(i + (id === "next" ? 1 : NAMES.length - 1)) % NAMES.length]; s.pending = null }
   else if (id === "xchg") { const other = INSTRUMENTS[s.symbol].ex === "NFO" ? "MCX" : "NFO"; s.symbol = NAMES.find(n => INSTRUMENTS[n].ex === other); s.pending = null }
@@ -556,7 +561,7 @@ function render(s, family) {
     return w
   }
 
-  if (s.view === "positions") return positionsView()
+  if (s.view !== "trade") return positionsView() // Positions is the home view; "trade" is the order ticket
 
   // ---- large / extra large: contracts as a grouped list ----
   if (tall) {
