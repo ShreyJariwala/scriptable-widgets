@@ -16,7 +16,7 @@
 
 const STORE = "mocktrade-state.json"
 const STATE_VERSION = 2 // saved-data format; bump to discard older saved data
-const APP_VERSION = "1.7.0" // shown bottom right of the widget
+const APP_VERSION = "1.8.0" // shown bottom right of the widget
 const LOTS = [1, 2, 3, 5, 10]
 const PRODUCTS = ["MIS", "NRML"] // CNC is for cash equity, not futures
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
@@ -136,7 +136,7 @@ const money = n => Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2,
 // ---------- state ----------
 
 function fresh() {
-  return { v: STATE_VERSION, symbol: "RELIANCE", monthIdx: 0, lotsIdx: 0, view: "positions", product: "NRML", orders: [], seq: 0, pending: null, simulate: null, last: null }
+  return { v: STATE_VERSION, symbol: "RELIANCE", monthIdx: 0, lotsIdx: 0, view: "positions", watch: ["NIFTY", "RELIANCE", "GOLDM"], product: "NRML", orders: [], seq: 0, pending: null, simulate: null, last: null }
 }
 function load() {
   const fm = FileManager.local(), p = fm.joinPath(fm.documentsDirectory(), STORE)
@@ -144,7 +144,7 @@ function load() {
   try {
     if (fm.fileExists(p)) {
       const saved = JSON.parse(fm.readString(p))
-      if (saved.v === STATE_VERSION && INSTRUMENTS[saved.symbol]) s = { ...s, ...saved } // older versions held cash-equity orders: start fresh
+      if (saved.v === STATE_VERSION && INSTRUMENTS[saved.symbol]) s = { ...s, ...saved, watch: Array.isArray(saved.watch) ? saved.watch.filter(n => INSTRUMENTS[n]) : s.watch } // older versions held cash-equity orders: start fresh
     }
   } catch (e) { /* start fresh */ }
   settle(s)
@@ -257,10 +257,11 @@ function closeAll(s) {
 
 // Ticket controls only work while the ticket is showing. A tap on a stale render (the widget can lag
 // behind the saved state) must never arm or place an order from the Positions home view.
-const TICKET_ONLY = /^(next|prev|xchg|m[0-2]|lot[+-]|buy|sell|confirm)$/
+const TICKET_ONLY = /^(next|prev|xchg|m[0-2]|lot[+-]|buy|sell|confirm|star)$/
 
 function applyAction(s, id) {
   if (s.view !== "trade" && TICKET_ONLY.test(id)) return
+  if (id.startsWith("pick:") && s.view !== "watchlist") return // only a watchlist row can pick a symbol
   const i = NAMES.indexOf(s.symbol)
   if (id === "next" || id === "prev") { s.symbol = NAMES[(i + (id === "next" ? 1 : NAMES.length - 1)) % NAMES.length]; s.pending = null }
   else if (id === "xchg") { const other = INSTRUMENTS[s.symbol].ex === "NFO" ? "MCX" : "NFO"; s.symbol = NAMES.find(n => INSTRUMENTS[n].ex === other); s.pending = null }
@@ -271,6 +272,9 @@ function applyAction(s, id) {
   else if (id === "cancel") s.pending = null
   else if (id === "positions") { s.view = "positions"; s.pending = null }
   else if (id === "trade") { s.view = "trade"; s.pending = null }
+  else if (id === "watchlist") { s.view = "watchlist"; s.pending = null }
+  else if (id === "star") s.watch = s.watch.includes(s.symbol) ? s.watch.filter(n => n !== s.symbol) : [...s.watch, s.symbol]
+  else if (id.startsWith("pick:") && INSTRUMENTS[id.slice(5)]) { s.symbol = id.slice(5); s.view = "trade"; s.pending = null }
   else if (id === "journal") s.last = JOURNAL_NOTE
   else if (id === "closeall") s.pending = openPositions(s).length ? { all: true } : null
   else if (id === "confirmall" && s.pending && s.pending.all) { s.last = closeAll(s); s.pending = null }
@@ -336,6 +340,9 @@ function render(s, family) {
   const pad = small ? 12 : tall ? 16 : 14
   w.setPadding(pad, pad, pad, pad)
 
+  const view = s.view === "trade" ? "trade" : s.view === "watchlist" ? "watchlist" : "positions" // positions = home
+  const watch = (Array.isArray(s.watch) ? s.watch : []).filter(n => INSTRUMENTS[n])
+  const watched = watch.includes(s.symbol)
   const inst = INSTRUMENTS[s.symbol], ser = series(s.symbol), c = ser[s.monthIdx]
   const px = futPrice(s.symbol, c.expiry), pct = changePct(s.symbol, c.expiry)
   const lots = LOTS[s.lotsIdx], units = lots * inst.lot
@@ -346,6 +353,9 @@ function render(s, family) {
   const first = s.last ? s.last[0] : ""
   const statusColor = first === "✓" ? UI.green : first === "✕" ? UI.red : first === "⚠" || first === "?" ? UI.orange : s.last ? UI.secondary : UI.tertiary
   const canAct = typeof w.addButton === "function" // iOS / iPadOS 17+: interactive widgets
+  // A widget cannot show a text box, so the search field opens the app, where the search runs.
+  const base = URLScheme.forRunningScript()
+  const appURL = q => base + (base.includes("?") ? "&" : "?") + q
 
   // ---- building blocks ----
   const t = (parent, text, font, color, right) => { const x = parent.addText(String(text)); x.font = font; x.textColor = color; x.lineLimit = 1; x.minimumScaleFactor = 0.6; if (right) x.rightAlignText(); return x }
@@ -372,10 +382,10 @@ function render(s, family) {
     const k = parent.addStack(); k.backgroundColor = pct >= 0 ? UI.green : UI.red; k.cornerRadius = 6; k.setPadding(2, 6, 2, 6)
     t(k, `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%`, Font.semiboldSystemFont(11), UI.white)
   }
-  const circle = (parent, symbol, id, title, d) => {
+  const circle = (parent, symbol, id, title, d, color) => {
     const k = control(parent, id, title)
     k.size = new Size(d, d); k.cornerRadius = d / 2; k.backgroundColor = UI.fill
-    k.addSpacer(null); icon(k, symbol, d * 0.46, UI.blue); k.addSpacer(null)
+    k.addSpacer(null); icon(k, symbol, d * 0.46, color || UI.blue); k.addSpacer(null)
   }
   const pill = (parent, label, id, title, fill, color, h) => {
     const k = control(parent, id, title)
@@ -383,9 +393,8 @@ function render(s, family) {
     k.addSpacer(null); t(k, label, Font.semiboldSystemFont(h > 30 ? 15 : 13), color); k.addSpacer(null)
   }
   // iOS segmented control: the selected segment is raised, the others are tappable.
-  const segmented = (parent, labels, selected, ids, titles, h, width) => {
+  const segmented = (parent, labels, selected, ids, titles, h) => {
     const box = parent.addStack(); box.backgroundColor = UI.fill; box.cornerRadius = 8; box.setPadding(2, 2, 2, 2); box.centerAlignContent()
-    if (width) box.size = new Size(width, h)
     labels.forEach((label, i) => {
       if (i) box.addSpacer(2)
       const on = i === selected
@@ -394,10 +403,48 @@ function render(s, family) {
       k.addSpacer(null); t(k, label, on ? Font.semiboldSystemFont(11) : Font.mediumSystemFont(11), on ? UI.label : UI.secondary); k.addSpacer(null)
     })
   }
-  const exchangeSegment = (parent, h, width) =>
-    segmented(parent, ["NSE", "MCX"], inst.ex === "NFO" ? 0 : 1, ["xchg", "xchg"], ["Switch to NSE", "Switch to MCX"], h, width)
-  const monthSegment = (parent, h) =>
-    segmented(parent, ser.map(m => MONTHS[m.m]), s.monthIdx, ser.map((m, i) => `m${i}`), ser.map(m => `Select ${MONTHS[m.m]} ${m.y} contract`), h)
+  // Screen switcher at the top of every view: Positions (home) | Watchlist | Trade.
+  const NAV = [
+    ["positions", "list.bullet", "Positions", "Show positions"],
+    ["watchlist", "star", "Watchlist", "Show watchlist"],
+    ["trade", "arrow.up.arrow.down", "Trade", "Show the order ticket"],
+  ]
+  const navBar = (parent, h, width, iconsOnly) => {
+    const box = parent.addStack(); box.backgroundColor = UI.fill; box.cornerRadius = 8; box.setPadding(2, 2, 2, 2); box.centerAlignContent()
+    const segW = (width - 4 - 2 * (NAV.length - 1)) / NAV.length
+    NAV.forEach(([id, sym, label, title], i) => {
+      if (i) box.addSpacer(2)
+      const on = id === view
+      const k = control(box, on ? undefined : id, title)
+      k.size = new Size(segW, h - 4); k.cornerRadius = 6; k.backgroundColor = on ? UI.segment : UI.clear
+      k.addSpacer(null)
+      if (iconsOnly) icon(k, sym, 12, on ? UI.label : UI.secondary)
+      else t(k, label, on ? Font.semiboldSystemFont(11) : Font.mediumSystemFont(11), on ? UI.label : UI.secondary)
+      k.addSpacer(null)
+    })
+  }
+  const header = () => {
+    const top = row(w)
+    if (small) { navBar(top, 22, 90, true); top.addSpacer(null); badge(top) }
+    else if (tall) { badge(top); top.addSpacer(8); navBar(top, 26, 240, false); top.addSpacer(null) }
+    else {
+      badge(top); top.addSpacer(8); navBar(top, 24, 108, true); top.addSpacer(null)
+      circle(top, "tablecells", "journal", "Sync trading journal to Google Sheets (placeholder)", 24); top.addSpacer(6)
+      circle(top, "arrow.triangle.2.circlepath", "update", "Run Bootstrap: update the scripts from GitHub", 24)
+    }
+  }
+  // The "search field": it shows the selected symbol and opens the app's search when tapped.
+  const searchField = (parent, h, size, withPrice) => {
+    const f = parent.addStack(); f.centerAlignContent(); f.backgroundColor = UI.fill; f.cornerRadius = h / 2.6; f.setPadding(0, 10, 0, 10); f.size = new Size(0, h)
+    f.url = appURL("search=1")
+    icon(f, "magnifyingglass", size - 4, UI.secondary); f.addSpacer(6)
+    t(f, s.symbol, Font.boldSystemFont(size), UI.label); f.addSpacer(6)
+    t(f, exLabel(inst.ex), Font.semiboldSystemFont(10), UI.secondary)
+    f.addSpacer(null)
+    if (withPrice) t(f, `₹${money(px)}`, Font.semiboldSystemFont(size), UI.label)
+  }
+  const star = (parent, d) => circle(parent, watched ? "star.fill" : "star", "star", watched ? "Remove from watchlist" : "Add to watchlist", d, watched ? UI.orange : UI.blue)
+  // iOS-style stepper.
   const stepper = (parent, h) => {
     const box = parent.addStack(); box.size = new Size(0, h); box.backgroundColor = UI.fill; box.cornerRadius = h / 2.4; box.centerAlignContent()
     const side = (symbol, id, title, enabled) => {
@@ -411,6 +458,8 @@ function render(s, family) {
     box.addSpacer(null)
     side("plus", "lot+", "More lots", s.lotsIdx < LOTS.length - 1)
   }
+  const monthSegment = (parent, h) =>
+    segmented(parent, ser.map(m => MONTHS[m.m]), s.monthIdx, ser.map((m, i) => `m${i}`), ser.map(m => `Select ${MONTHS[m.m]} ${m.y} contract`), h)
   const tradeRow = (parent, h) => {
     const r = row(parent)
     if (s.pending && s.pending.side) { // armed: confirm or back out
@@ -441,21 +490,9 @@ function render(s, family) {
     const u = control(parent, "update", "Run Bootstrap: update the scripts from GitHub")
     icon(u, "arrow.triangle.2.circlepath", 11, UI.blue); u.addSpacer(4); t(u, "Update", Font.mediumSystemFont(11), UI.blue)
   }
-
   const journalChip = parent => {
     const j = control(parent, "journal", "Sync trading journal to Google Sheets (placeholder)")
     icon(j, "tablecells", 11, UI.blue); j.addSpacer(4); t(j, "Journal", Font.mediumSystemFont(11), UI.blue)
-  }
-  const positionsPill = (parent, h) => {
-    const k = control(parent, "positions", "View positions")
-    k.size = new Size(0, h); k.cornerRadius = h / 2; k.backgroundColor = UI.fill; k.setPadding(0, 10, 0, 10)
-    icon(k, "list.bullet", 11, UI.blue); k.addSpacer(4)
-    t(k, open.length ? `Positions (${open.length})` : "Positions", Font.semiboldSystemFont(12), UI.blue)
-  }
-  const backPill = (parent, h) => {
-    const k = control(parent, "trade", "Back to the order ticket")
-    k.size = new Size(0, h); k.cornerRadius = h / 2; k.backgroundColor = UI.fill; k.setPadding(0, 10, 0, 10)
-    icon(k, "chevron.left", 11, UI.blue); k.addSpacer(4); t(k, "Trade", Font.semiboldSystemFont(12), UI.blue)
   }
   const signed = v => `${v >= 0 ? "+" : "−"}₹${money(Math.abs(v))}`
   const pnlColor = v => v >= 0 ? UI.green : UI.red
@@ -465,27 +502,37 @@ function render(s, family) {
     const all = positions(s)
     return { unreal: open.reduce((a, p) => a + p.unrealised, 0), real: all.reduce((a, p) => a + p.realised, 0) }
   })()
+  const hairline = (card, inset) => {
+    const dv = card.addStack(); dv.setPadding(0, inset, 0, 0)
+    const line = dv.addStack(); line.size = new Size(0, 0.5); line.backgroundColor = UI.separator; line.addSpacer(null)
+  }
+  const emptyState = (symbolName, title, hint) => {
+    w.addSpacer(null)
+    const e = row(w); e.addSpacer(null); icon(e, symbolName, tall ? 28 : 18, UI.tertiary); e.addSpacer(null)
+    w.addSpacer(4)
+    const m = row(w); m.addSpacer(null); t(m, title, Font.semiboldSystemFont(tall ? 15 : 12), UI.secondary); m.addSpacer(null)
+    if (!small) { const h = row(w); h.addSpacer(null); t(h, hint, Font.systemFont(11), UI.tertiary); h.addSpacer(null) }
+    w.addSpacer(null)
+  }
+  const listFooter = () => {
+    w.addSpacer(null)
+    if (!small) t(w, statusText, Font.systemFont(tall ? 11 : 10), statusColor)
+    if (tall) w.addSpacer(4)
+    const foot = row(w)
+    if (tall) { updateChip(foot); foot.addSpacer(10); journalChip(foot) }
+    if (small) t(foot, statusText, Font.systemFont(9), statusColor)
+    foot.addSpacer(null)
+    t(foot, small ? `v${APP_VERSION}` : version, Font.systemFont(small ? 9 : 10), UI.version)
+  }
 
-  // ---- positions view (shared by every size; opened from the Positions button) ----
+  // ---- positions view (home) ----
   const positionsView = () => {
     const big = tall
     const maxRows = big ? 4 : small ? 2 : 3
     const shown = open.length > maxRows ? maxRows - 1 : open.length
     const more = open.length - shown
-    const top = row(w)
-    if (!small) { badge(top); top.addSpacer(8); t(top, "Positions", Font.boldSystemFont(big ? 20 : 16), UI.label) }
-    else badge(top)
-    top.addSpacer(null)
-    if (small) circle(top, "chevron.left", "trade", "Back to the order ticket", 22)
-    else {
-      backPill(top, big ? 26 : 24)
-      if (!big) {
-        top.addSpacer(6); circle(top, "tablecells", "journal", "Sync trading journal to Google Sheets (placeholder)", 24)
-        top.addSpacer(6); circle(top, "arrow.triangle.2.circlepath", "update", "Run Bootstrap: update the scripts from GitHub", 24)
-      }
-    }
+    header()
     w.addSpacer(big ? 8 : 6)
-
     if (small) {
       t(w, "Open P&L", Font.systemFont(10), UI.secondary)
       t(w, signed(totals.unreal), Font.semiboldSystemFont(20), pnlColor(totals.unreal))
@@ -501,15 +548,8 @@ function render(s, family) {
       col("Open", String(open.length), UI.label)
       w.addSpacer(8)
     }
-
-    if (!open.length) {
-      w.addSpacer(null)
-      const e = row(w); e.addSpacer(null); icon(e, "tray", big ? 28 : 18, UI.tertiary); e.addSpacer(null)
-      w.addSpacer(4)
-      const m = row(w); m.addSpacer(null); t(m, "No open positions", Font.semiboldSystemFont(big ? 15 : 12), UI.secondary); m.addSpacer(null)
-      if (!small) { const h = row(w); h.addSpacer(null); t(h, "Place a mock order from the Trade view", Font.systemFont(11), UI.tertiary); h.addSpacer(null) }
-      w.addSpacer(null)
-    } else {
+    if (!open.length) emptyState("tray", "No open positions", "Place a mock order from the Trade view")
+    else {
       const card = w.addStack(); card.layoutVertically(); card.backgroundColor = UI.card; card.cornerRadius = big ? 12 : 10
       open.slice(0, shown).forEach((p, i) => {
         const r = card.addStack(); r.centerAlignContent(); r.setPadding(big ? 7 : small ? 4 : 5, big ? 12 : 9, big ? 7 : small ? 4 : 5, big ? 12 : 9)
@@ -526,10 +566,7 @@ function render(s, family) {
           if (!small) { t(r, lines(p), Font.systemFont(11), UI.secondary); r.addSpacer(8) }
           t(r, signed(p.unrealised), Font.semiboldSystemFont(small ? 11 : 12), pnlColor(p.unrealised))
         }
-        if (i < shown - 1 || more > 0) {
-          const dv = card.addStack(); dv.setPadding(0, big ? 12 : 9, 0, 0)
-          const line = dv.addStack(); line.size = new Size(0, 0.5); line.backgroundColor = UI.separator; line.addSpacer(null)
-        }
+        if (i < shown - 1 || more > 0) hairline(card, big ? 12 : 9)
       })
       if (more > 0) {
         const r = card.addStack(); r.setPadding(4, big ? 12 : 9, 4, big ? 12 : 9)
@@ -537,14 +574,56 @@ function render(s, family) {
       }
       if (big) { w.addSpacer(8); closeRow(w) }
     }
-    w.addSpacer(null)
-    if (!small) t(w, statusText, Font.systemFont(big ? 11 : 10), statusColor)
-    if (big) w.addSpacer(4)
-    const foot = row(w)
-    if (big) { updateChip(foot); foot.addSpacer(10); journalChip(foot) }
-    if (small) t(foot, statusText, Font.systemFont(9), statusColor)
-    foot.addSpacer(null)
-    t(foot, small ? `v${APP_VERSION}` : version, Font.systemFont(small ? 9 : 10), UI.version)
+    listFooter()
+    return w
+  }
+
+  // ---- watchlist view ----
+  const watchlistView = () => {
+    const big = tall
+    const rows = watch.map(name => {
+      const sr = series(name)[0]
+      return { name, sym: sr.sym, px: futPrice(name, sr.expiry), pct: changePct(name, sr.expiry), lot: INSTRUMENTS[name].lot, ex: INSTRUMENTS[name].ex }
+    })
+    const maxRows = big ? 5 : 3
+    const shown = rows.length > maxRows ? maxRows - 1 : rows.length
+    const more = rows.length - shown
+    header()
+    w.addSpacer(big ? 8 : 6)
+    if (big) {
+      const sub = row(w)
+      t(sub, "Front-month prices · tap a row to trade", Font.systemFont(11), UI.secondary); sub.addSpacer(null)
+      const e = sub.addStack(); e.centerAlignContent(); e.url = appURL("watchlist=1") // editing needs a text box, so it opens the app
+      icon(e, "pencil", 11, UI.blue); e.addSpacer(4); t(e, "Edit", Font.mediumSystemFont(11), UI.blue)
+      w.addSpacer(6)
+    }
+    if (!rows.length) emptyState("star", "Your watchlist is empty", "Tap ☆ on the Trade view to add a symbol")
+    else {
+      const card = w.addStack(); card.layoutVertically(); card.backgroundColor = UI.card; card.cornerRadius = big ? 12 : 10
+      rows.slice(0, shown).forEach((r, i) => {
+        const k = control(card, `pick:${r.name}`, `Open ${r.name} in the order ticket`)
+        k.setPadding(big ? 7 : small ? 4 : 5, big ? 12 : 9, big ? 7 : small ? 4 : 5, big ? 12 : 9)
+        if (big) {
+          const l = k.addStack(); l.layoutVertically()
+          t(l, r.name, Font.semiboldSystemFont(14), UI.label)
+          t(l, `${short(r.sym)} · ${exLabel(r.ex)} · lot ${r.lot}`, Font.systemFont(10), UI.secondary)
+          k.addSpacer(null)
+          const rt = k.addStack(); rt.layoutVertically()
+          t(rt, `₹${money(r.px)}`, Font.semiboldSystemFont(14), UI.label, true)
+          t(rt, `${r.pct >= 0 ? "+" : ""}${r.pct.toFixed(2)}%`, Font.semiboldSystemFont(11), pnlColor(r.pct), true)
+        } else {
+          t(k, r.name, Font.semiboldSystemFont(small ? 11 : 12), UI.label); k.addSpacer(null)
+          if (!small) { t(k, `₹${money(r.px)}`, Font.systemFont(11), UI.secondary); k.addSpacer(8) }
+          t(k, `${r.pct >= 0 ? "+" : ""}${r.pct.toFixed(2)}%`, Font.semiboldSystemFont(small ? 11 : 12), pnlColor(r.pct))
+        }
+        if (i < shown - 1 || more > 0) hairline(card, big ? 12 : 9)
+      })
+      if (more > 0) {
+        const r = card.addStack(); r.setPadding(4, big ? 12 : 9, 4, big ? 12 : 9)
+        t(r, `+${more} more · open the app to see all`, Font.systemFont(10), UI.secondary)
+      }
+    }
+    listFooter()
     return w
   }
 
@@ -561,34 +640,26 @@ function render(s, family) {
     return w
   }
 
-  if (s.view !== "trade") return positionsView() // Positions is the home view; "trade" is the order ticket
+  if (view === "positions") return positionsView()
+  if (view === "watchlist") return watchlistView()
 
-  // ---- large / extra large: contracts as a grouped list ----
+  // ---- trade: large / extra large ----
   if (tall) {
-    const top = row(w)
-    badge(top); top.addSpacer(8)
-    exchangeSegment(top, 26, 112)
-    top.addSpacer(null)
-    positionsPill(top, 26)
+    header()
     w.addSpacer(8)
-    const sym = row(w)
-    circle(sym, "chevron.left", "prev", "Previous symbol", 28); sym.addSpacer(8)
-    t(sym, s.symbol, Font.boldSystemFont(22), UI.label); sym.addSpacer(8)
-    circle(sym, "chevron.right", "next", "Next symbol", 28)
-    sym.addSpacer(null)
-    t(sym, `₹${money(px)}`, Font.semiboldSystemFont(24), UI.label)
-    w.addSpacer(3)
+    searchField(w, 34, 17, true)
+    w.addSpacer(5)
     const meta = row(w)
     t(meta, `${c.sym} · lot ${inst.lot} · tick ${inst.tick}`, Font.systemFont(11), UI.secondary)
     meta.addSpacer(null)
-    changePill(meta)
+    changePill(meta); meta.addSpacer(6); star(meta, 22)
     w.addSpacer(8)
 
     const card = w.addStack(); card.layoutVertically(); card.backgroundColor = UI.card; card.cornerRadius = 12
     ser.forEach((m, i) => {
       const on = i === s.monthIdx
       const k = control(card, on ? undefined : `m${i}`, `Select ${MONTHS[m.m]} ${m.y} contract`)
-      k.setPadding(8, 12, 8, 12)
+      k.setPadding(7, 12, 7, 12)
       t(k, `${FULL[m.m]} ${m.y}`, on ? Font.semiboldSystemFont(14) : Font.systemFont(14), UI.label)
       k.addSpacer(8)
       t(k, `${m.expiry.getDate()} ${MONTHS[m.expiry.getMonth()]} · ${daysLeft(m.expiry)}d`, Font.systemFont(11), UI.secondary)
@@ -596,16 +667,13 @@ function render(s, family) {
       t(k, `₹${money(futPrice(s.symbol, m.expiry))}`, Font.semiboldSystemFont(14), UI.label)
       k.addSpacer(8)
       if (on) icon(k, "checkmark", 12, UI.blue); else k.addSpacer(12)
-      if (i < ser.length - 1) { // hairline separator, inset like a native list
-        const dv = card.addStack(); dv.setPadding(0, 12, 0, 0)
-        const line = dv.addStack(); line.size = new Size(0, 0.5); line.backgroundColor = UI.separator; line.addSpacer(null)
-      }
+      if (i < ser.length - 1) hairline(card, 12)
     })
 
     w.addSpacer(8)
-    stepper(w, 32)
+    stepper(w, 30)
     w.addSpacer(6)
-    tradeRow(w, 36)
+    tradeRow(w, 34)
     if (open.length) { w.addSpacer(6); closeRow(w) }
     w.addSpacer(null)
     t(w, statusText, Font.systemFont(11), statusColor)
@@ -617,14 +685,11 @@ function render(s, family) {
     return w
   }
 
-  // ---- small ----
+  // ---- trade: small ----
   if (small) {
-    const top = row(w); badge(top); top.addSpacer(null); t(top, exLabel(inst.ex), Font.semiboldSystemFont(10), UI.secondary); top.addSpacer(6); circle(top, "list.bullet", "positions", "View positions", 20)
-    w.addSpacer(4)
-    const sym = row(w)
-    circle(sym, "chevron.left", "prev", "Previous symbol", 22); sym.addSpacer(null)
-    t(sym, s.symbol, Font.boldSystemFont(15), UI.label); sym.addSpacer(null)
-    circle(sym, "chevron.right", "next", "Next symbol", 22)
+    header()
+    w.addSpacer(5)
+    searchField(w, 26, 13, false)
     w.addSpacer(3)
     t(w, `₹${money(px)}`, Font.semiboldSystemFont(21), UI.label)
     w.addSpacer(4)
@@ -638,28 +703,19 @@ function render(s, family) {
     return w
   }
 
-  // ---- medium: controls on the right ----
-  const top = row(w)
-  badge(top); top.addSpacer(8)
-  exchangeSegment(top, 24, 100)
-  top.addSpacer(null)
-  circle(top, "list.bullet", "positions", "View positions", 24); top.addSpacer(6)
-  circle(top, "tablecells", "journal", "Sync trading journal to Google Sheets (placeholder)", 24); top.addSpacer(6)
-  circle(top, "arrow.triangle.2.circlepath", "update", "Run Bootstrap: update the scripts from GitHub", 24)
+  // ---- trade: medium, controls on the right ----
+  header()
   w.addSpacer(8)
   const cols = w.addStack()
   const left = cols.addStack(); left.layoutVertically()
   cols.addSpacer(14)
   const right = cols.addStack(); right.layoutVertically()
-  const sym = row(left)
-  circle(sym, "chevron.left", "prev", "Previous symbol", 24); sym.addSpacer(6)
-  t(sym, s.symbol, Font.boldSystemFont(17), UI.label); sym.addSpacer(6)
-  circle(sym, "chevron.right", "next", "Next symbol", 24)
+  searchField(left, 28, 15, false)
   left.addSpacer(4)
   t(left, `₹${money(px)}`, Font.semiboldSystemFont(26), UI.label)
   left.addSpacer(3)
   const meta = row(left)
-  changePill(meta); meta.addSpacer(6); t(meta, `Lot ${inst.lot}`, Font.systemFont(11), UI.secondary)
+  changePill(meta); meta.addSpacer(6); t(meta, `Lot ${inst.lot}`, Font.systemFont(11), UI.secondary); meta.addSpacer(6); star(meta, 22)
   monthSegment(right, 24)
   right.addSpacer(6)
   stepper(right, 28)
@@ -718,6 +774,41 @@ async function pickContract(s) {
   return true
 }
 
+// Search both exchanges by name. Returns a symbol name, or null if cancelled / nothing found.
+async function findSymbol(title) {
+  const f = new Alert()
+  f.title = title; f.message = "Type part of a name, e.g. REL or GOLD. Leave it blank to list everything."
+  f.addTextField("Search NSE and MCX futures", "")
+  f.addAction("Search"); f.addCancelAction("Cancel")
+  if (await f.presentAlert() < 0) return null
+  const q = f.textFieldValue(0).trim().toUpperCase()
+  const hits = NAMES.filter(n => !q || n.includes(q))
+  if (!hits.length) { await note("No match", `Nothing matches "${q}".`); return null }
+  if (hits.length === 1) return hits[0]
+  const h = await sheet("Matches", hits.map(n => `${n}   ${exLabel(INSTRUMENTS[n].ex)} · lot ${INSTRUMENTS[n].lot}`))
+  return h < 0 ? null : hits[h]
+}
+
+// Opened from the widget's search field: pick a symbol and leave it selected in the widget's ticket.
+async function searchForWidget(s) {
+  const n = await findSymbol("Search futures")
+  if (!n) return
+  s.symbol = n; s.view = "trade"; s.pending = null
+  await note(`${n} selected`, "It is now selected on the widget's Trade view. Go back to the Home Screen; the widget refreshes within a minute.")
+}
+
+async function watchlistEditor(s) {
+  while (true) {
+    const i = await sheet("Watchlist", ["Add a symbol…", ...s.watch.map(n => `Remove ${n}`)], s.watch.length ? "Shown on the widget's Watchlist view." : "Empty. Add a symbol to start.")
+    if (i < 0) return
+    if (i === 0) {
+      const n = await findSymbol("Add to watchlist")
+      if (n && !s.watch.includes(n)) s.watch.push(n)
+    } else s.watch.splice(i - 1, 1)
+    save(s)
+  }
+}
+
 async function newOrder(s) {
   if (!(await pickContract(s))) return
   const c = current(s), inst = INSTRUMENTS[s.symbol]
@@ -772,26 +863,29 @@ async function cancelOpen(s) {
   if (i >= 0) { open[i].status = "CANCELLED"; await note("Cancelled", `${open[i].order_id} cancelled (simulated).`) }
 }
 
-async function runApp() {
+async function runApp(query) {
   const s = load()
+  if (query.search) { await searchForWidget(s); save(s); return } // opened from the widget search field
+  if (query.watchlist) { await watchlistEditor(s); save(s); return } // opened from the widget Watchlist "Edit" link
   while (true) {
     const c = current(s)
     const i = await sheet("Mock futures trading", [
-      "New order…", "Order book", "Positions", "Cancel an open order", "Contracts & expiries",
+      "New order…", "Order book", "Positions", "Watchlist…", "Cancel an open order", "Contracts & expiries",
       "Sync trading journal (placeholder)", `Simulate failure: ${FAILURES[s.simulate]}`, "Reset mock data",
     ], `${BANNER}\n${c.sym}  ₹${money(futPrice(s.symbol, c.expiry))}\nVersion ${APP_VERSION}`)
     if (i < 0) break
     if (i === 0) await newOrder(s)
     else if (i === 1) await note("Order book (latest 10)", orderBookText(s))
     else if (i === 2) await note("Positions", positionsText(s))
-    else if (i === 3) await cancelOpen(s)
-    else if (i === 4) await note("Contracts & expiries", calendarText() + "\n\nLot sizes and most expiry days are illustrative.")
-    else if (i === 5) await note("Trading journal sync", "Placeholder only. This is where the Google Sheets journal sync will go. It is not connected, and nothing is sent anywhere.")
-    else if (i === 6) {
+    else if (i === 3) await watchlistEditor(s)
+    else if (i === 4) await cancelOpen(s)
+    else if (i === 5) await note("Contracts & expiries", calendarText() + "\n\nLot sizes and most expiry days are illustrative.")
+    else if (i === 6) await note("Trading journal sync", "Placeholder only. This is where the Google Sheets journal sync will go. It is not connected, and nothing is sent anywhere.")
+    else if (i === 7) {
       const keys = Object.keys(FAILURES)
       const j = await sheet("Fail the NEXT order with…", keys.map(k => FAILURES[k]), "Applies once, then switches itself off.")
       if (j >= 0) s.simulate = keys[j] === "null" ? null : keys[j]
-    } else if (i === 7) {
+    } else if (i === 8) {
       const a = new Alert()
       a.title = "Reset mock data?"; a.message = "Clears all mock orders and positions on this device."
       a.addDestructiveAction("Reset"); a.addCancelAction("Cancel")
@@ -815,6 +909,6 @@ if (args.widgetAction || config.runsInWidget) {
   save(s)
   Script.setWidget(render(s, config.widgetFamily || "medium"))
 } else {
-  await runApp()
+  await runApp(args.queryParameters || {})
 }
 Script.complete()
