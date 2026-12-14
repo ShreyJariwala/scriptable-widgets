@@ -33,7 +33,7 @@ git push
 The next in-app run on your iPhone/iPad picks it up. To roll back, revert the commit and push, or restore the `.bak` file.
 
 ## Mock trading test widget (for testers)
-`MockTrade.js` lets someone try the futures order flow without touching Zerodha: pick an underlying (NSE or MCX), pick a contract month, then Buy / Sell. Choose RELIANCE and the next three monthly contracts are listed automatically (e.g. DEC, JAN, FEB), named the way Kite names them (`RELIANCE26DECFUT`, exchange `NFO` in the API). It is a **simulation only**: it makes no network requests, asks for no API key or login, and is not connected to Kite or any trading code. Prices are made-up numbers, and everything it records stays in one file on the device (`mocktrade-state.json`).
+`MockTrade.js` lets someone try the futures order flow without touching Zerodha: pick an underlying (NSE or MCX), pick a contract month, then Buy / Sell. Choose RELIANCE and the next three monthly contracts are listed automatically (e.g. DEC, JAN, FEB), named the way Kite names them (`RELIANCE26DECFUT`, exchange `NFO` in the API). It is a **simulation only**: it makes no network requests of its own, asks for no API key or login, and is not connected to Kite or any trading code. (The only network use is the optional GitHub update check described below, and only if `Updater.js` is installed.) Prices are made-up numbers, and everything it records stays in one file on the device (`mocktrade-state.json`).
 
 **Install (one file, no other scripts needed)**
 1. On the iPhone/iPad, open `https://raw.githubusercontent.com/ShreyJariwala/scriptable-widgets/main/MockTrade.js` in Safari.
@@ -57,7 +57,7 @@ The next in-app run on your iPhone/iPad picks it up. To roll back, revert the co
 
 **What is real and what is made up.** Contract naming, NSE's last-Tuesday expiry rule, the RELIANCE lot (500) and the MCX lot sizes for GOLDM, CRUDEOIL, CRUDEOILM, NATURALGAS and COPPER were cross-checked against public sources. Other NSE lot sizes, the gold-mini and natural-gas expiry days (sources disagreed), all prices, and the cost-of-carry pricing between months are illustrative. Real values come from Kite's instrument master, and exchange holidays are not modelled.
 
-Testers who install only this file do not get auto-updates; to get them, run `Bootstrap.js` instead (it installs everything in `manifest.json`).
+**Updates.** If `Updater.js` is installed (run `Bootstrap.js`, which installs everything in `manifest.json`), `MockTrade` checks GitHub itself: every time you run it in the Scriptable app, and at most every 6 hours when the widget refreshes. A new version is used from the next run, and the old one is kept as `MockTrade.js.bak`. Testers who install only `MockTrade.js` get no updates and make no network requests at all.
 
 ## Notes
 - You are running whatever is on `main` of this repo, so keep the repo's access limited to you.

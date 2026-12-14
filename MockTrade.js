@@ -1,9 +1,11 @@
 // MockTrade.js — futures functional-test widget (NSE F&O "NFO" + MCX): pick an underlying, pick a
 // contract month, tap Buy / Sell, get a mock order result.
 //
-// 100% SIMULATION. This script makes no network requests, needs no API key, and is not connected
-// to Zerodha, Kite or any trading code. Prices are made-up numbers, not market data. Orders, positions
-// and failures exist only in a small file on this device (mocktrade-state.json).
+// 100% SIMULATION. This script makes no network requests of its own, needs no API key, and is not
+// connected to Zerodha, Kite or any trading code. Prices are made-up numbers, not market data. Orders,
+// positions and failures exist only in a small file on this device (mocktrade-state.json).
+// The one optional exception is the update check at the bottom: if Updater.js is installed (via
+// Bootstrap) it asks GitHub for newer copies of these scripts. It never contacts a broker.
 //
 // Contracts are listed automatically: choose RELIANCE and you get the next three monthly contracts
 // (e.g. DEC, JAN, FEB) named the way Kite names them (RELIANCE26DECFUT).
@@ -467,6 +469,11 @@ async function runApp() {
 }
 
 // ---------- entry ----------
+
+// Self-update from the GitHub repo (only if Updater.js is installed; otherwise this does nothing).
+// Every run in the Scriptable app; in a widget at most once every 6 hours, so button taps stay instant.
+// New code is used from the next run.
+try { await importModule("Updater").update(config.runsInApp ? {} : { minHours: 6, timeout: 5 }) } catch (e) { /* offline or no Updater */ }
 
 if (args.widgetAction || config.runsInWidget) {
   const s = load()
