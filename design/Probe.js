@@ -12,7 +12,7 @@
 //   U10 (manual) Face ID on Scriptable vs widget buttons
 
 const REPO = "ShreyJariwala/scriptable-widgets"
-const PROBE_VERSION = "3"
+const PROBE_VERSION = "4"
 // Self-update: Probe pulls its own latest copy from the design branch (never from main, so it can never
 // reach the production phone). It fetches by commit SHA, syntax-checks, then overwrites itself.
 const SELF_BRANCH = "design/channels-and-hardening", SELF_PATH = "design/Probe.js"
@@ -80,6 +80,7 @@ const readFile = n => fm.fileExists(P(n)) ? fm.readString(P(n)) : null
 const readJSON = (n, d) => { try { const raw = readFile(n); return raw === null ? d : JSON.parse(raw) } catch (e) { return d } }
 const rm = n => { try { if (fm.fileExists(P(n))) fm.remove(P(n)) } catch (e) { /* ignore */ } }
 const sleep = ms => new Promise(r => setTimeout(r, ms))
+const OUTER_MODULE = `module.exports = { async main() { const m = importModule("wk-probe-ok"); return "outer>" + await m.main("nested") } }`
 const OK_MODULE = n => `module.exports = { version: ${n}, async main(ctx) { await Promise.resolve(); return "ok-" + ctx + "-v${n}" } }`
 
 // Returns { updated, sha, skipped, error }. Never throws. New code runs from the next launch.
@@ -122,6 +123,9 @@ async function runWidget() {
   const t0 = Date.now()
   try { const m = importModule("wk-probe-ok"); loaded = await m.main("widget") } catch (e) { loaded = "ERROR: " + String(e && e.message || e) }
   const loadMs = Date.now() - t0
+  let nested = "n/a"
+  try { nested = await importModule("wk-probe-outer").main() } catch (e) { nested = "ERROR: " + String(e && e.message || e) }
+  st.lastNested = nested
   const h0 = Date.now(); const digest = sha256(bigText(100 * 1024)); st.lastHashMs = Date.now() - h0
   st.renders.push(Date.now()); st.renders = st.renders.slice(-60)
   st.lastLoad = `${loaded} (${loadMs} ms)`
@@ -133,6 +137,7 @@ async function runWidget() {
   line(`Renders ${st.renders.length}   Taps ${st.taps}   ${new Date().toLocaleTimeString()}`)
   line(`U4 async main(): ${st.lastLoad}`)
   line(`U2 hash 100 KB: ${st.lastHashMs} ms`)
+  line(`U11 module imports module: ${nested}`)
   line(`Trigger: ${args.widgetAction ? "button tap " + args.widgetAction.id : "refresh"}`)
   line(`Update: ${updateNote(upd)}`, 11)
   if (typeof w.addButton === "function") { w.addButton("Tap test", { id: "tap" }); w.addButton("Update Probe", { id: "update" }) }
@@ -193,6 +198,12 @@ async function probeU3() {
   }
   add("U3", rows.some(r => /NOT thrown|FAILED/.test(r)) ? "FAIL" : "PASS", rows.join(" | "))
   return crashed
+}
+
+async function probeU11() {
+  writeFile("wk-probe-ok.js", OK_MODULE(1)); writeFile("wk-probe-outer.js", OUTER_MODULE)
+  try { const out = await importModule("wk-probe-outer").main(); add("U11", out === "outer>ok-nested-v1" ? "PASS" : "FAIL", `a module importing another module (the app loading Journal_<channel>.js): ${out}`) }
+  catch (e) { add("U11", "FAIL", "a module cannot import another module: " + String(e && e.message || e)) }
 }
 
 async function probeU5() {
@@ -297,12 +308,13 @@ function widgetReport() {
   for (let i = 1; i < st.renders.length; i++) gaps.push(Math.round((st.renders[i] - st.renders[i - 1]) / 1000))
   const refreshGaps = gaps.filter(g => g > 20)
   add("U4", st.taps > 0 && /^ok-widget/.test(st.lastLoad) ? "PASS" : st.lastLoad && /^ok-widget/.test(st.lastLoad) ? "PARTIAL" : "FAIL", `last widget load: ${st.lastLoad}; button taps seen ${st.taps}${st.taps ? "" : " (tap the button on the widget, then rerun)"}`)
+  add("U11w", st.lastNested === "outer>ok-nested-v1" ? "PASS" : "FAIL", `a module importing another module inside the widget: ${st.lastNested || "not run yet (rerun the widget once after updating Probe)"}`)
   add("U2w", st.lastHashMs !== null && st.lastHashMs < 500 ? "PASS" : "INFO", `hash of 100 KB inside the widget took ${st.lastHashMs} ms`)
   add("U8", refreshGaps.length ? "INFO" : "INFO", `renders recorded ${st.renders.length}; gaps in seconds between refresh-type runs (excluding quick taps): ${refreshGaps.slice(-8).join(", ") || "none yet"}; median ${median(refreshGaps) === null ? "n/a" : median(refreshGaps) + " s"} (requested 60 s)`)
 }
 
 async function cleanup() {
-  for (const f of ["wk-probe-ok.js", "wk-probe-throws.js", "wk-probe-syntax.js", "wk-probe-where.js", "wk-probe-slot.txt", "wk-probe-stage.txt", "wk-probe-kill-slot.txt", "wk-probe-kill-stage.txt", "wk-probe-kill-prev.txt", "wk-probe-slot-prev.txt", "wk-probe-uni.txt", "wk-probe-kill.json", "wk-probe-progress.json", "wk-probe-widget.json", "wk-probe-id.json", "wk-probe-results.txt", "wk-probe-update.json", "Probe.js.bak"]) rm(f)
+  for (const f of ["wk-probe-ok.js", "wk-probe-outer.js", "wk-probe-throws.js", "wk-probe-syntax.js", "wk-probe-where.js", "wk-probe-slot.txt", "wk-probe-stage.txt", "wk-probe-kill-slot.txt", "wk-probe-kill-stage.txt", "wk-probe-kill-prev.txt", "wk-probe-slot-prev.txt", "wk-probe-uni.txt", "wk-probe-kill.json", "wk-probe-progress.json", "wk-probe-widget.json", "wk-probe-id.json", "wk-probe-results.txt", "wk-probe-update.json", "Probe.js.bak"]) rm(f)
   if (Keychain.contains("wk.probe")) Keychain.remove("wk.probe")
 }
 
@@ -330,7 +342,7 @@ menu.message = "Run all probes first. Then add the Probe widget (medium), wait a
 menu.addCancelAction("Close")
 const choice = await menu.presentAlert()
 if (choice === 0) {
-  await probeU1(); await probeU2(); await probeU3(); await probeU5(); await probeU6(); await probeU7(); await probeU9()
+  await probeU1(); await probeU2(); await probeU3(); await probeU11(); await probeU5(); await probeU6(); await probeU7(); await probeU9()
   add("U10", "MANUAL", "Phone: Settings > Apps > Scriptable (iOS 18) or long-press the Scriptable icon > Require Face ID. Then tap 'Tap test' on the Probe widget without opening the app. Does the count go up? Tell me yes/no. Undo it afterwards if you like")
   await show("Probe results")
 } else if (choice === 1) { widgetReport(); await show("Widget results") }
