@@ -11,11 +11,12 @@
 // (e.g. DEC, JAN, FEB) named the way Kite names them (RELIANCE26DECFUT).
 // Lot sizes and expiry rules are illustrative; only the ones marked "checked" below were cross-checked.
 //
-// Add a Scriptable widget (small / medium / large), choose "MockTrade". Interactive buttons need
-// iOS / iPadOS 17+. Tap anywhere else on the widget, or run the script in Scriptable, for the full ticket.
+// Add a Scriptable widget (small / medium / large), choose "MockTrade". Interactive controls need
+// iOS / iPadOS 17+. The look follows iOS system colours, so it adapts to light and dark mode. Tap anywhere else on the widget, or run the script in Scriptable, for the full ticket.
 
 const STORE = "mocktrade-state.json"
-const VERSION = 2
+const STATE_VERSION = 2 // saved-data format; bump to discard older saved data
+const APP_VERSION = "1.5.0" // shown bottom right of the widget
 const LOTS = [1, 2, 3, 5, 10]
 const PRODUCTS = ["MIS", "NRML"] // CNC is for cash equity, not futures
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
@@ -134,7 +135,7 @@ const money = n => Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2,
 // ---------- state ----------
 
 function fresh() {
-  return { v: VERSION, symbol: "RELIANCE", monthIdx: 0, lotsIdx: 0, product: "NRML", orders: [], seq: 0, pending: null, simulate: null, last: null }
+  return { v: STATE_VERSION, symbol: "RELIANCE", monthIdx: 0, lotsIdx: 0, product: "NRML", orders: [], seq: 0, pending: null, simulate: null, last: null }
 }
 function load() {
   const fm = FileManager.local(), p = fm.joinPath(fm.documentsDirectory(), STORE)
@@ -142,7 +143,7 @@ function load() {
   try {
     if (fm.fileExists(p)) {
       const saved = JSON.parse(fm.readString(p))
-      if (saved.v === VERSION && INSTRUMENTS[saved.symbol]) s = { ...s, ...saved } // older versions held cash-equity orders: start fresh
+      if (saved.v === STATE_VERSION && INSTRUMENTS[saved.symbol]) s = { ...s, ...saved } // older versions held cash-equity orders: start fresh
     }
   } catch (e) { /* start fresh */ }
   settle(s)
@@ -271,151 +272,283 @@ function applyAction(s, id) {
   }
 }
 
+// ---------- native look: iOS system colours (light + dark), SF Symbols, capsule buttons ----------
+
+const dyn = (light, dark, la = 1, da = la) => Color.dynamic(new Color(light, la), new Color(dark, da))
+const UI = {
+  bg: dyn("#FFFFFF", "#1C1C1E"),            // systemBackground
+  card: dyn("#F2F2F7", "#2C2C2E"),          // grouped list card
+  label: dyn("#000000", "#FFFFFF"),
+  secondary: dyn("#3C3C43", "#EBEBF5", 0.6),
+  tertiary: dyn("#3C3C43", "#EBEBF5", 0.3),
+  fill: dyn("#787880", "#787880", 0.12, 0.24),
+  fillStrong: dyn("#787880", "#787880", 0.2, 0.36),
+  segment: dyn("#FFFFFF", "#636366"),       // selected segment
+  separator: dyn("#3C3C43", "#545458", 0.29, 0.6),
+  blue: dyn("#007AFF", "#0A84FF"),
+  green: dyn("#34C759", "#30D158"),
+  red: dyn("#FF3B30", "#FF453A"),
+  redFill: dyn("#FF3B30", "#FF453A", 0.14, 0.22),
+  orange: dyn("#FF9500", "#FF9F0A"),
+  orangeFill: dyn("#FF9500", "#FF9F0A", 0.16, 0.24),
+  version: dyn("#8E8E93", "#8E8E93"),       // light grey
+  white: new Color("#FFFFFF"),
+  clear: Color.clear(),
+}
+
+// Short commit id of the last sync, written by Updater.js. Empty if the Updater was never run.
+function installedSha() {
+  for (const make of [() => FileManager.local(), () => FileManager.iCloud()]) {
+    try {
+      const fm = make(), p = fm.joinPath(fm.documentsDirectory(), "wk-installed.json")
+      if (fm.fileExists(p)) return String(JSON.parse(fm.readString(p)).sha || "").slice(0, 7)
+    } catch (e) { /* try the next location */ }
+  }
+  return ""
+}
+
+// The widget's Update button: does what Bootstrap does (force-download everything in manifest.json).
+// Bootstrap itself shows an alert, which a widget cannot, so this calls the same Updater.
+async function runUpdate(s) {
+  let updater
+  try { updater = importModule("Updater") } catch (e) { s.last = "✕ Updater.js is not installed. Run Bootstrap in Scriptable once."; return }
+  const r = await updater.update({ force: true, timeout: 10 })
+  const n = r.changed.length
+  s.last = r.error ? `✕ Update failed: ${r.error}` : n ? `↻ Updated ${n} script${n > 1 ? "s" : ""}. Applies on the next refresh.` : "↻ Already up to date"
+}
+
 function render(s, family) {
   const w = new ListWidget()
-  const g = new LinearGradient()
-  g.colors = [new Color("#0F172A"), new Color("#1E293B")]; g.locations = [0, 1]
-  w.backgroundGradient = g
-  w.url = URLScheme.forRunningScript() // tapping outside a button opens the full ticket in the app
+  w.backgroundColor = UI.bg
+  w.url = URLScheme.forRunningScript() // tapping outside a control opens the full ticket in the app
   w.refreshAfterDate = new Date(Date.now() + 60000)
   const small = family === "small"
-  w.setPadding(small ? 12 : 14, small ? 12 : 16, small ? 12 : 14, small ? 12 : 16)
-  const fg = new Color("#F8FAFC"), muted = new Color("#94A3B8"), warn = new Color("#FB923C")
-  const t = (parent, text, font, color) => { const x = parent.addText(text); x.font = font; x.textColor = color; x.lineLimit = 1; x.minimumScaleFactor = 0.6; return x }
-  const row = parent => { const r = parent.addStack(); r.centerAlignContent(); return r }
+  const tall = family === "large" || family === "extraLarge" || family === "extraLargePortrait"
+  const pad = small ? 12 : tall ? 16 : 14
+  w.setPadding(pad, pad, pad, pad)
 
   const inst = INSTRUMENTS[s.symbol], ser = series(s.symbol), c = ser[s.monthIdx]
-  const canButton = typeof w.addButton === "function"
   const px = futPrice(s.symbol, c.expiry), pct = changePct(s.symbol, c.expiry)
+  const lots = LOTS[s.lotsIdx], units = lots * inst.lot
+  const open = openPositions(s)
+  const sha = installedSha()
+  const version = `v${APP_VERSION}${sha ? " · " + sha : ""}`
+  const statusText = s.last || "No mock orders yet"
+  const first = s.last ? s.last[0] : ""
+  const statusColor = first === "✓" ? UI.green : first === "✕" ? UI.red : first === "⚠" || first === "?" ? UI.orange : s.last ? UI.secondary : UI.tertiary
+  const canAct = typeof w.addButton === "function" // iOS / iPadOS 17+: interactive widgets
 
-  const info = parent => {
-    const head = row(parent)
-    t(head, "MOCK", Font.heavySystemFont(10), warn)
-    head.addSpacer(6)
-    t(head, exLabel(inst.ex), Font.semiboldSystemFont(10), muted)
-    head.addSpacer(null)
-    if (!small && canButton) head.addButton(inst.ex === "NFO" ? "→ MCX" : "→ NSE", { id: "xchg" })
-    parent.addSpacer(4)
-    const symRow = row(parent)
-    if (canButton) symRow.addButton("◀", { id: "prev" })
-    symRow.addSpacer(6)
-    t(symRow, s.symbol, Font.boldRoundedSystemFont(small ? 15 : 18), fg)
-    symRow.addSpacer(6)
-    if (canButton) symRow.addButton("▶", { id: "next" })
-    if (!small) t(parent, c.sym, Font.systemFont(10), muted)
-    const priceRow = row(parent)
-    t(priceRow, `₹${money(px)}`, Font.boldRoundedSystemFont(small ? 20 : 24), fg)
-    if (!small) { priceRow.addSpacer(6); t(priceRow, `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%`, Font.mediumSystemFont(12), new Color(pct >= 0 ? "#4ADE80" : "#F87171")) }
-    t(parent, small ? `exp ${c.expiry.getDate()} ${MONTHS[c.expiry.getMonth()]} · lot ${inst.lot}` : `Lot ${inst.lot} · expires ${fmtDate(c.expiry)} (${daysLeft(c.expiry)}d)`, Font.systemFont(10), muted)
+  // ---- building blocks ----
+  const t = (parent, text, font, color) => { const x = parent.addText(String(text)); x.font = font; x.textColor = color; x.lineLimit = 1; x.minimumScaleFactor = 0.6; return x }
+  const row = parent => { const r = parent.addStack(); r.centerAlignContent(); return r }
+  const icon = (parent, name, size, color) => {
+    const sym = SFSymbol.named(name)
+    sym.applyFont(Font.semiboldSystemFont(size))
+    const im = parent.addImage(sym.image)
+    im.imageSize = new Size(size, size); im.tintColor = color
+    return im
   }
-
-  const controls = (parent, withMonths = true) => {
-    if (withMonths) {
-      const mrow = row(parent)
-      ser.forEach((m, i) => {
-        if (i) mrow.addSpacer(6)
-        mrow.addButton(`${i === s.monthIdx ? "●" : ""}${MONTHS[m.m]}`, { id: `m${i}` })
-      })
-      parent.addSpacer(4)
+  // A tappable styled area. The tap target is an outer plain stack so the styling is part of its contents.
+  const control = (parent, id, title) => {
+    const outer = parent.addStack()
+    if (id) outer.setAction(title, { id })
+    const k = outer.addStack(); k.centerAlignContent()
+    return k
+  }
+  const badge = parent => {
+    const b = parent.addStack(); b.backgroundColor = UI.orangeFill; b.cornerRadius = 6; b.setPadding(2, 6, 2, 6)
+    t(b, "MOCK", Font.heavySystemFont(10), UI.orange)
+  }
+  const changePill = parent => {
+    const k = parent.addStack(); k.backgroundColor = pct >= 0 ? UI.green : UI.red; k.cornerRadius = 6; k.setPadding(2, 6, 2, 6)
+    t(k, `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%`, Font.semiboldSystemFont(11), UI.white)
+  }
+  const circle = (parent, symbol, id, title, d) => {
+    const k = control(parent, id, title)
+    k.size = new Size(d, d); k.cornerRadius = d / 2; k.backgroundColor = UI.fill
+    k.addSpacer(null); icon(k, symbol, d * 0.46, UI.blue); k.addSpacer(null)
+  }
+  const pill = (parent, label, id, title, fill, color, h) => {
+    const k = control(parent, id, title)
+    k.size = new Size(0, h); k.cornerRadius = h / 2; k.backgroundColor = fill
+    k.addSpacer(null); t(k, label, Font.semiboldSystemFont(h > 30 ? 15 : 13), color); k.addSpacer(null)
+  }
+  // iOS segmented control: the selected segment is raised, the others are tappable.
+  const segmented = (parent, labels, selected, ids, titles, h, width) => {
+    const box = parent.addStack(); box.backgroundColor = UI.fill; box.cornerRadius = 8; box.setPadding(2, 2, 2, 2); box.centerAlignContent()
+    if (width) box.size = new Size(width, h)
+    labels.forEach((label, i) => {
+      if (i) box.addSpacer(2)
+      const on = i === selected
+      const k = control(box, on ? undefined : ids[i], titles[i])
+      k.size = new Size(0, h - 4); k.cornerRadius = 6; k.backgroundColor = on ? UI.segment : UI.clear
+      k.addSpacer(null); t(k, label, on ? Font.semiboldSystemFont(11) : Font.mediumSystemFont(11), on ? UI.label : UI.secondary); k.addSpacer(null)
+    })
+  }
+  const exchangeSegment = (parent, h, width) =>
+    segmented(parent, ["NSE", "MCX"], inst.ex === "NFO" ? 0 : 1, ["xchg", "xchg"], ["Switch to NSE", "Switch to MCX"], h, width)
+  const monthSegment = (parent, h) =>
+    segmented(parent, ser.map(m => MONTHS[m.m]), s.monthIdx, ser.map((m, i) => `m${i}`), ser.map(m => `Select ${MONTHS[m.m]} ${m.y} contract`), h)
+  const stepper = (parent, h) => {
+    const box = parent.addStack(); box.size = new Size(0, h); box.backgroundColor = UI.fill; box.cornerRadius = h / 2.4; box.centerAlignContent()
+    const side = (symbol, id, title, enabled) => {
+      const k = control(box, enabled ? id : undefined, title)
+      k.size = new Size(h + 4, h)
+      k.addSpacer(null); icon(k, symbol, 13, enabled ? UI.blue : UI.tertiary); k.addSpacer(null)
     }
-    if (!small) {
-      const q = row(parent)
-      q.addButton("−", { id: "lot-" })
-      q.addSpacer(8)
-      const lots = LOTS[s.lotsIdx]
-      t(q, `${lots} lot${lots > 1 ? "s" : ""} (${lots * inst.lot})`, Font.semiboldSystemFont(12), fg)
-      q.addSpacer(8)
-      q.addButton("+", { id: "lot+" })
-      parent.addSpacer(4)
-    }
-    const act = row(parent)
-    if (s.pending && s.pending.side) {
-      act.addButton(`Confirm ${s.pending.side} ${LOTS[s.lotsIdx]}L`, { id: "confirm" })
-      act.addSpacer(8)
-      act.addButton("Cancel", { id: "cancel" })
+    side("minus", "lot-", "Fewer lots", s.lotsIdx > 0)
+    box.addSpacer(null)
+    t(box, `${lots} lot${lots > 1 ? "s" : ""} · ${units.toLocaleString("en-IN")}`, Font.semiboldSystemFont(12), UI.label)
+    box.addSpacer(null)
+    side("plus", "lot+", "More lots", s.lotsIdx < LOTS.length - 1)
+  }
+  const tradeRow = (parent, h) => {
+    const r = row(parent)
+    if (s.pending && s.pending.side) { // armed: confirm or back out
+      const buy = s.pending.side === "BUY"
+      pill(r, "Cancel", "cancel", "Cancel order", UI.fillStrong, UI.label, h); r.addSpacer(8)
+      pill(r, buy ? "Confirm Buy" : "Confirm Sell", "confirm", `Confirm ${s.pending.side} ${lots} lots`, buy ? UI.blue : UI.red, UI.white, h)
     } else {
-      act.addButton("BUY", { id: "buy" })
-      act.addSpacer(14)
-      act.addButton("SELL", { id: "sell" })
+      pill(r, "Buy", "buy", "Buy", UI.blue, UI.white, h); r.addSpacer(8)
+      pill(r, "Sell", "sell", "Sell", UI.red, UI.white, h)
     }
   }
+  const closeRow = parent => {
+    const r = row(parent)
+    if (s.pending && s.pending.all) {
+      pill(r, "Cancel", "cancel", "Cancel close all", UI.fillStrong, UI.label, 30); r.addSpacer(8)
+      pill(r, `Confirm close ${open.length}`, "confirmall", `Confirm close all ${open.length} positions`, UI.red, UI.white, 30)
+    } else {
+      const k = control(r, "closeall", `Close all ${open.length} position${open.length > 1 ? "s" : ""}`)
+      k.size = new Size(0, 30); k.cornerRadius = 15; k.backgroundColor = UI.redFill; k.setPadding(0, 12, 0, 12)
+      icon(k, "xmark.circle.fill", 13, UI.red); k.addSpacer(5); t(k, `Close all (${open.length})`, Font.semiboldSystemFont(13), UI.red)
+      r.addSpacer(null)
+      const pnl = open.reduce((a, p) => a + p.unrealised, 0)
+      t(r, "P&L", Font.systemFont(11), UI.secondary); r.addSpacer(4)
+      t(r, `${pnl >= 0 ? "+" : "−"}₹${money(Math.abs(pnl))}`, Font.semiboldSystemFont(13), pnl >= 0 ? UI.green : UI.red)
+    }
+  }
+  const updateChip = parent => {
+    const u = control(parent, "update", "Run Bootstrap: update the scripts from GitHub")
+    icon(u, "arrow.triangle.2.circlepath", 11, UI.blue); u.addSpacer(4); t(u, "Update", Font.mediumSystemFont(11), UI.blue)
+  }
 
-  if (!canButton) {
-    info(w)
+  // ---- iOS 16 and older: no interactive controls ----
+  if (!canAct) {
+    const top = row(w); badge(top); top.addSpacer(null)
+    w.addSpacer(6)
+    t(w, s.symbol, Font.boldSystemFont(18), UI.label)
+    t(w, `₹${money(px)}`, Font.semiboldSystemFont(24), UI.label)
+    t(w, c.sym, Font.systemFont(10), UI.secondary)
     w.addSpacer(null)
-    t(w, "Buttons need iOS 17+. Tap to open the ticket.", Font.systemFont(11), muted)
+    t(w, "Interactive controls need iOS 17+. Tap to open the ticket.", Font.systemFont(11), UI.secondary)
+    const f = row(w); f.addSpacer(null); t(f, version, Font.systemFont(9), UI.version)
     return w
   }
-  if (family === "large" || family === "extraLarge" || family === "extraLargePortrait") {
-    // Tall widgets: the three contracts are rows you tap, each with its own price and expiry.
-    const head = row(w)
-    t(head, "MOCK", Font.heavySystemFont(10), warn)
-    head.addSpacer(6)
-    t(head, exLabel(inst.ex), Font.semiboldSystemFont(10), muted)
-    head.addSpacer(null)
-    head.addButton(inst.ex === "NFO" ? "→ MCX" : "→ NSE", { id: "xchg" })
-    w.addSpacer(4)
-    const symRow = row(w)
-    symRow.addButton("◀", { id: "prev" })
-    symRow.addSpacer(6)
-    t(symRow, s.symbol, Font.boldRoundedSystemFont(22), fg)
-    symRow.addSpacer(6)
-    symRow.addButton("▶", { id: "next" })
-    symRow.addSpacer(null)
-    t(symRow, `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%`, Font.mediumSystemFont(12), new Color(pct >= 0 ? "#4ADE80" : "#F87171"))
-    t(w, `${c.sym} · lot ${inst.lot} · tick ${inst.tick}`, Font.systemFont(11), muted)
-    w.addSpacer(6)
+
+  // ---- large / extra large: contracts as a grouped list ----
+  if (tall) {
+    const top = row(w)
+    badge(top); top.addSpacer(8)
+    exchangeSegment(top, 26, 112)
+    top.addSpacer(null)
+    w.addSpacer(8)
+    const sym = row(w)
+    circle(sym, "chevron.left", "prev", "Previous symbol", 28); sym.addSpacer(8)
+    t(sym, s.symbol, Font.boldSystemFont(22), UI.label); sym.addSpacer(8)
+    circle(sym, "chevron.right", "next", "Next symbol", 28)
+    sym.addSpacer(null)
+    t(sym, `₹${money(px)}`, Font.semiboldSystemFont(24), UI.label)
+    w.addSpacer(3)
+    const meta = row(w)
+    t(meta, `${c.sym} · lot ${inst.lot} · tick ${inst.tick}`, Font.systemFont(11), UI.secondary)
+    meta.addSpacer(null)
+    changePill(meta)
+    w.addSpacer(8)
+
+    const card = w.addStack(); card.layoutVertically(); card.backgroundColor = UI.card; card.cornerRadius = 12
     ser.forEach((m, i) => {
       const on = i === s.monthIdx
-      const r = row(w)
-      r.backgroundColor = new Color("#38BDF8", on ? 0.22 : 0.07)
-      r.cornerRadius = 8
-      r.setPadding(7, 10, 7, 10)
-      const label = `${on ? "●" : "○"} ${MONTHS[m.m]} ${m.y}`
-      if (typeof r.setAction === "function") { // the whole row is the tap target
-        r.setAction(`Select ${MONTHS[m.m]} ${m.y} contract`, { id: `m${i}` })
-        t(r, label, on ? Font.boldSystemFont(14) : Font.mediumSystemFont(14), on ? fg : muted)
-      } else r.addButton(label, { id: `m${i}` })
-      r.addSpacer(8)
-      t(r, `${fmtDate(m.expiry)} · ${daysLeft(m.expiry)}d`, Font.systemFont(11), muted)
-      r.addSpacer(null)
-      t(r, `₹${money(futPrice(s.symbol, m.expiry))}`, Font.boldRoundedSystemFont(15), fg)
-      if (i < ser.length - 1) w.addSpacer(4)
-    })
-    w.addSpacer(8)
-    controls(w, false)
-    // Close all: only when something is open; needs a second tap to confirm, like BUY / SELL.
-    const open = openPositions(s)
-    if (open.length) {
-      w.addSpacer(4)
-      const cr = row(w)
-      if (s.pending && s.pending.all) {
-        cr.addButton(`Confirm close ${open.length}`, { id: "confirmall" })
-        cr.addSpacer(8)
-        cr.addButton("Cancel", { id: "cancel" })
-      } else {
-        cr.addButton(`Close all (${open.length})`, { id: "closeall" })
-        cr.addSpacer(null)
-        const pnl = open.reduce((a, p) => a + p.unrealised, 0)
-        t(cr, `P&L ${pnl >= 0 ? "+" : "−"}₹${money(Math.abs(pnl))}`, Font.mediumSystemFont(12), new Color(pnl >= 0 ? "#4ADE80" : "#F87171"))
+      const k = control(card, on ? undefined : `m${i}`, `Select ${MONTHS[m.m]} ${m.y} contract`)
+      k.setPadding(8, 12, 8, 12)
+      t(k, `${FULL[m.m]} ${m.y}`, on ? Font.semiboldSystemFont(14) : Font.systemFont(14), UI.label)
+      k.addSpacer(8)
+      t(k, `${m.expiry.getDate()} ${MONTHS[m.expiry.getMonth()]} · ${daysLeft(m.expiry)}d`, Font.systemFont(11), UI.secondary)
+      k.addSpacer(null)
+      t(k, `₹${money(futPrice(s.symbol, m.expiry))}`, Font.semiboldSystemFont(14), UI.label)
+      k.addSpacer(8)
+      if (on) icon(k, "checkmark", 12, UI.blue); else k.addSpacer(12)
+      if (i < ser.length - 1) { // hairline separator, inset like a native list
+        const dv = card.addStack(); dv.setPadding(0, 12, 0, 0)
+        const line = dv.addStack(); line.size = new Size(0, 0.5); line.backgroundColor = UI.separator; line.addSpacer(null)
       }
-    }
+    })
+
+    w.addSpacer(8)
+    stepper(w, 32)
+    w.addSpacer(6)
+    tradeRow(w, 36)
+    if (open.length) { w.addSpacer(6); closeRow(w) }
     w.addSpacer(null)
-    t(w, s.last || "No mock orders yet", Font.systemFont(11), s.last && s.last.startsWith("✕") ? new Color("#F87171") : s.last && s.last.startsWith("⚠") ? warn : muted)
-    s.orders.slice(-2).reverse().forEach(o => t(w, `${o.order_id}  ${o.params.transaction_type} ${o.params.quantity} ${o.params.tradingsymbol}  ${o.status}`, Font.systemFont(11), muted))
+    t(w, statusText, Font.systemFont(11), statusColor)
+    w.addSpacer(4)
+    const foot = row(w)
+    updateChip(foot)
+    foot.addSpacer(null)
+    t(foot, version, Font.systemFont(10), UI.version)
     return w
   }
+
+  // ---- small ----
   if (small) {
-    info(w); w.addSpacer(4); controls(w)
-  } else {
-    const cols = w.addStack()
-    const left = cols.addStack(); left.layoutVertically()
-    cols.addSpacer(14)
-    const right = cols.addStack(); right.layoutVertically()
-    info(left); controls(right)
+    const top = row(w); badge(top); top.addSpacer(null); t(top, exLabel(inst.ex), Font.semiboldSystemFont(10), UI.secondary)
+    w.addSpacer(4)
+    const sym = row(w)
+    circle(sym, "chevron.left", "prev", "Previous symbol", 22); sym.addSpacer(null)
+    t(sym, s.symbol, Font.boldSystemFont(15), UI.label); sym.addSpacer(null)
+    circle(sym, "chevron.right", "next", "Next symbol", 22)
+    w.addSpacer(3)
+    t(w, `₹${money(px)}`, Font.semiboldSystemFont(21), UI.label)
+    w.addSpacer(4)
+    monthSegment(w, 22)
+    w.addSpacer(5)
+    tradeRow(w, 28)
+    w.addSpacer(null)
+    const foot = row(w)
+    t(foot, statusText, Font.systemFont(9), statusColor); foot.addSpacer(null)
+    t(foot, `v${APP_VERSION}`, Font.systemFont(9), UI.version)
+    return w
   }
+
+  // ---- medium: controls on the right ----
+  const top = row(w)
+  badge(top); top.addSpacer(8)
+  exchangeSegment(top, 24, 100)
+  top.addSpacer(null)
+  circle(top, "arrow.triangle.2.circlepath", "update", "Run Bootstrap: update the scripts from GitHub", 24)
+  w.addSpacer(8)
+  const cols = w.addStack()
+  const left = cols.addStack(); left.layoutVertically()
+  cols.addSpacer(14)
+  const right = cols.addStack(); right.layoutVertically()
+  const sym = row(left)
+  circle(sym, "chevron.left", "prev", "Previous symbol", 24); sym.addSpacer(6)
+  t(sym, s.symbol, Font.boldSystemFont(17), UI.label); sym.addSpacer(6)
+  circle(sym, "chevron.right", "next", "Next symbol", 24)
+  left.addSpacer(4)
+  t(left, `₹${money(px)}`, Font.semiboldSystemFont(26), UI.label)
+  left.addSpacer(3)
+  const meta = row(left)
+  changePill(meta); meta.addSpacer(6); t(meta, `Lot ${inst.lot}`, Font.systemFont(11), UI.secondary)
+  monthSegment(right, 24)
+  right.addSpacer(6)
+  stepper(right, 28)
+  right.addSpacer(6)
+  tradeRow(right, 30)
   w.addSpacer(null)
-  t(w, s.last || "No mock orders yet", Font.systemFont(small ? 10 : 11), s.last && s.last.startsWith("✕") ? new Color("#F87171") : muted)
+  const foot = row(w)
+  t(foot, statusText, Font.systemFont(10), statusColor); foot.addSpacer(null)
+  t(foot, version, Font.systemFont(10), UI.version)
   return w
 }
 
@@ -526,7 +659,7 @@ async function runApp() {
     const i = await sheet("Mock futures trading", [
       "New order…", "Order book", "Positions", "Cancel an open order", "Contracts & expiries",
       `Simulate failure: ${FAILURES[s.simulate]}`, "Reset mock data",
-    ], `${BANNER}\n${c.sym}  ₹${money(futPrice(s.symbol, c.expiry))}`)
+    ], `${BANNER}\n${c.sym}  ₹${money(futPrice(s.symbol, c.expiry))}\nVersion ${APP_VERSION}`)
     if (i < 0) break
     if (i === 0) await newOrder(s)
     else if (i === 1) await note("Order book (latest 10)", orderBookText(s))
@@ -557,7 +690,7 @@ try { await importModule("Updater").update(config.runsInApp ? {} : { minHours: 6
 
 if (args.widgetAction || config.runsInWidget) {
   const s = load()
-  if (args.widgetAction) applyAction(s, args.widgetAction.id)
+  if (args.widgetAction) { if (args.widgetAction.id === "update") await runUpdate(s); else applyAction(s, args.widgetAction.id) }
   save(s)
   Script.setWidget(render(s, config.widgetFamily || "medium"))
 } else {

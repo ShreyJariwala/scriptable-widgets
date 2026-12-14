@@ -40,15 +40,16 @@ The next in-app run on your iPhone/iPad picks it up. To roll back, revert the co
 2. Select all, copy, then in Scriptable tap **+**, paste, and name it `MockTrade`. (Or Share -> Save to Files -> iCloud Drive/Scriptable.)
 3. Add a Scriptable widget (small, medium or large), edit it, choose `MockTrade`.
 
-**On the widget** (buttons need iOS/iPadOS 17+)
-- `◀ ▶` step through the underlyings; `→ MCX` / `→ NSE` jumps between segments (medium and large).
-- Small and medium widgets: month buttons (`●DEC  JAN  FEB`) pick the contract; the selected one is marked.
-- Large and extra-large widgets: the months are rows, one per contract, showing its own price and expiry (`● DEC 2026   Tue 29 DEC · 16d   ₹2,484.20`). Tap a row to select it. The latest three mock orders are listed at the bottom.
-- Large widgets also show **Close all (N)** with your open mock positions and their total P&L whenever something is open. It needs a second tap (**Confirm close N**) and closes each position with an opposite MARKET order. If one fails (for example a simulated 403) the rest still close and the result says `⚠ Closed 1 of 2 · ...`; tap again to retry. Resting LIMIT orders are not touched.
+**On the widget** (controls need iOS/iPadOS 17+; the look follows iOS system colours and switches between light and dark mode)
+- A segmented control switches between **NSE** and **MCX** (medium and large). `‹ ›` step through the underlyings.
+- Small and medium: a `DEC | JAN | FEB` segmented control picks the contract. Large and extra-large: the three contracts are a grouped list showing each one's expiry and price (`December 2026   29 DEC · 16d   ₹2,484.20`), with a checkmark on the selected one. Tap a row to select it.
+- The stepper `− 2 lots · 1,000 +` changes the number of lots and shows the units.
+- **Buy / Sell** arms an order and turns into **Cancel / Confirm Buy** (or Sell); only Confirm sends the mock order. Changing the symbol, contract or lots also disarms it, so one tap can never place an order.
+- Large widgets also show **Close all (N)** and the total P&L whenever mock positions are open. It needs a second tap (**Confirm close N**) and closes each position with an opposite MARKET order. If one fails (for example a simulated 403) the rest still close and the result says `⚠ Closed 1 of 2 · ...`; tap again to retry. Resting LIMIT orders are not touched.
+- **Update** (large footer, medium top right) does what `Bootstrap` does: it force-downloads every script in `manifest.json` from GitHub and reports the result in the status line (`↻ Updated 2 scripts`, `↻ Already up to date`, or `✕ Update failed: ...`). Bootstrap itself shows an alert, which a widget cannot, so the button calls the same `Updater.js`. It needs `Updater.js` installed; if it is missing the widget says to run Bootstrap once. New code applies on the next refresh.
+- The version (`v1.5.0 · 86f8e91`: script version and the last synced commit) is shown bottom right in light grey.
+- The status line shows the last result: green for success, red for an error, orange for a warning or unknown outcome.
 - The contract list rolls forward by itself as contracts expire.
-- `− +` change the number of lots (shown with the units, e.g. `2 lots (1000)`).
-- **BUY / SELL** arms an order; **Confirm** sends the mock order, **Cancel** disarms it. Changing the symbol, month or lots also disarms it, so one tap can never place an order.
-- The last result shows at the bottom (`✓ BUY 1000 RELIANCE27JANFUT @ 2,501.25 COMPLETE`, or `✕ ...` for a failure).
 
 **In the app** (tap the widget outside a button, or run `MockTrade` in Scriptable)
 - New order: segment -> underlying (with search, e.g. type `rel`) -> contract month -> quantity in units, optional limit price (blank = MARKET) and product (MIS/NRML). It shows the simulated `POST /orders/regular` request with the contract value, and a Kite-style response.
