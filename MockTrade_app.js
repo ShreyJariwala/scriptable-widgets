@@ -23,7 +23,7 @@ const STORES = { stable: "mocktrade-state.json", sandbox: "mocktrade-sandbox-sta
 const store = () => STORES[CTX.channel] || STORES.stable
 const isSandbox = () => CTX.channel === "sandbox"
 const STATE_VERSION = 2 // saved-data format; bump to discard older saved data
-const APP_VERSION = "1.10.0" // shown bottom right of the widget
+const APP_VERSION = "1.11.0" // shown bottom right of the widget
 const LOTS = [1, 2, 3, 5, 10]
 const PRODUCTS = ["MIS", "NRML"] // CNC is for cash equity, not futures
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
@@ -141,6 +141,82 @@ function changePct(name, expiry) {
 const money = n => Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
 // ---------- state ----------
+
+// ---------- simulated chart ----------
+// There is no market data in this app. The chart samples the same simulated price model back in time, so the
+// last candle always ends on the price shown on the ticket. It tests layout and flow, not the market.
+
+const CHART_DAYS = 30
+function history(name, expiry, days = CHART_DAYS, now = Date.now()) {
+  const day0 = new Date(now); day0.setHours(0, 0, 0, 0)
+  const out = []
+  for (let d = days - 1; d >= 0; d--) {
+    const start = day0.getTime() - d * 86400000, end = d === 0 ? now : start + 86400000, pts = []
+    for (let i = 0; i <= 8; i++) pts.push(futPrice(name, expiry, start + (end - start) * i / 8))
+    const hi = Math.max(...pts), lo = Math.min(...pts)
+    out.push({ o: pts[0], h: hi, l: lo, c: pts[8], v: Math.round(1000 * (1 + hash(name + start) * 2 + (hi - lo) / pts[0] * 60)) })
+  }
+  return out
+}
+function sma(values, n) { return values.map((_, i) => i < n - 1 ? null : values.slice(i - n + 1, i + 1).reduce((a, b) => a + b, 0) / n) }
+
+const CHART = { up: "#30D158", down: "#FF453A", ma1: "#64D2FF", ma2: "#FF9F0A", grid: "#8E8E93", text: "#8E8E93", last: "#0A84FF", entry: "#FF9F0A" }
+// opts: w, h (points), mini (sparkline: closes only), refs: [{ p, color, label }] horizontal price lines (last price, your average).
+function chartImage(cs, { w, h, mini = false, refs = [] }) {
+  const dc = new DrawContext()
+  dc.size = new Size(w, h); dc.opaque = false; dc.respectScreenScale = true
+  const col = (hex, a = 1) => new Color(hex, a)
+  const gutter = mini ? 0 : 46, plotW = w - gutter, volH = mini || h < 48 ? 0 : Math.round(h * 0.2), top = 4, bottom = 3
+  const plotH = h - top - bottom - (volH ? volH + 4 : 0)
+  const closes = cs.map(c => c.c)
+  const all = mini ? closes : cs.flatMap(c => [c.h, c.l]).concat(refs.map(r => r.p))
+  let hi = Math.max(...all), lo = Math.min(...all)
+  const pad = (hi - lo) * 0.08 || 1; hi += pad; lo -= pad
+  const y = p => top + (hi - p) / (hi - lo) * plotH
+  const n = cs.length, slot = plotW / n, x = i => slot * (i + 0.5)
+  const line = (pts, hex, width, a = 1) => {
+    const p = new Path(); pts.forEach((q, i) => i ? p.addLine(new Point(q[0], q[1])) : p.move(new Point(q[0], q[1])))
+    dc.addPath(p); dc.setStrokeColor(col(hex, a)); dc.setLineWidth(width); dc.strokePath()
+  }
+  if (mini) {
+    const up = closes[n - 1] >= cs[0].o, hex = up ? CHART.up : CHART.down
+    const area = new Path(); area.move(new Point(x(0), top + plotH))
+    closes.forEach((c, i) => area.addLine(new Point(x(i), y(c)))); area.addLine(new Point(x(n - 1), top + plotH)); area.closeSubpath()
+    dc.addPath(area); dc.setFillColor(col(hex, 0.16)); dc.fillPath()
+    line(closes.map((c, i) => [x(i), y(c)]), hex, 1.6)
+    return dc.getImage()
+  }
+  for (let g = 0; g <= 3; g++) line([[0, top + plotH * g / 3], [plotW, top + plotH * g / 3]], CHART.grid, 0.5, 0.25)
+  const vmax = Math.max(...cs.map(c => c.v)), bw = Math.max(1.5, slot * 0.62)
+  cs.forEach((c, i) => {
+    const hex = c.c >= c.o ? CHART.up : CHART.down
+    line([[x(i), y(c.h)], [x(i), y(c.l)]], hex, 1)
+    const yt = y(Math.max(c.o, c.c)), yb = y(Math.min(c.o, c.c))
+    dc.setFillColor(col(hex)); dc.fillRect(new Rect(x(i) - bw / 2, yt, bw, Math.max(1, yb - yt)))
+    if (volH) { const vh = Math.max(1, c.v / vmax * volH); dc.setFillColor(col(hex, 0.4)); dc.fillRect(new Rect(x(i) - bw / 2, h - bottom - vh, bw, vh)) }
+  })
+  ;[[5, CHART.ma1], [20, CHART.ma2]].forEach(([len, hex]) => {
+    const pts = sma(closes, len).map((v, i) => v === null ? null : [x(i), y(v)]).filter(Boolean)
+    if (pts.length > 1) line(pts, hex, 1.2)
+  })
+  dc.setFont(Font.systemFont(9)); dc.setTextColor(col(CHART.text))
+  refs.forEach(r => {
+    const yy = y(r.p)
+    for (let sx = 0; sx < plotW; sx += 7) line([[sx, yy], [Math.min(sx + 3.5, plotW), yy]], r.color, 1)
+    dc.setFillColor(col(r.color)); dc.fillRect(new Rect(plotW + 2, yy - 7, gutter - 2, 14))
+    dc.setTextColor(col("#FFFFFF")); dc.drawText(r.label, new Point(plotW + 5, yy - 6))
+  })
+  dc.setFont(Font.systemFont(8)); dc.setTextColor(col(CHART.text, 0.8)); dc.drawText("Simulated · 30 days", new Point(3, top))
+  dc.setFont(Font.systemFont(9)); dc.setTextColor(col(CHART.text)); ;[[hi - pad, top], [lo + pad, top + plotH - 11]].forEach(([p, yy]) => { if (!refs.some(r => Math.abs(y(r.p) - (yy + 5)) < 12)) dc.drawText(money(p), new Point(plotW + 5, yy)) }) // range labels, unless a price tag sits there
+  return dc.getImage()
+}
+// Entry line = the price an order would fill at now; Average line = your open position in this contract.
+function chartFor(s, c, opts) {
+  const px = futPrice(s.symbol, c.expiry), pos = openPositions(s).find(p => p.symbol === c.sym)
+  const refs = [{ p: px, color: CHART.last, label: money(px) }]
+  if (!opts.mini && pos) refs.push({ p: pos.avg, color: CHART.entry, label: money(pos.avg) })
+  return chartImage(history(s.symbol, c.expiry), { ...opts, refs })
+}
 
 function fresh() {
   return { v: STATE_VERSION, symbol: "RELIANCE", monthIdx: 0, lotsIdx: 0, view: "positions", watch: ["NIFTY", "RELIANCE", "GOLDM"], product: "NRML", orders: [], seq: 0, pending: null, simulate: null, last: null }
@@ -462,11 +538,11 @@ function render(s, family) {
   }
   const star = (parent, d) => circle(parent, watched ? "star.fill" : "star", "star", watched ? "Remove from watchlist" : "Add to watchlist", d, watched ? UI.orange : UI.blue)
   // iOS-style stepper.
-  const stepper = (parent, h) => {
-    const box = parent.addStack(); box.size = new Size(0, h); box.backgroundColor = UI.fill; box.cornerRadius = h / 2.4; box.centerAlignContent()
+  const stepper = (parent, h, width = 0) => {
+    const box = parent.addStack(); box.size = new Size(width, h); box.backgroundColor = UI.fill; box.cornerRadius = h / 2.4; box.centerAlignContent()
     const side = (symbol, id, title, enabled) => {
       const k = control(box, enabled ? id : undefined, title)
-      k.size = new Size(h + 4, h)
+      k.size = new Size(width ? h - 2 : h + 4, h)
       k.addSpacer(null); icon(k, symbol, 13, enabled ? UI.blue : UI.tertiary); k.addSpacer(null)
     }
     side("minus", "lot-", "Fewer lots", s.lotsIdx > 0)
@@ -487,6 +563,21 @@ function render(s, family) {
       pill(r, "Buy", "buy", "Buy", UI.blue, UI.white, h); r.addSpacer(8)
       pill(r, "Sell", "sell", "Sell", UI.red, UI.white, h)
     }
+  }
+  const chart = (parent, opts) => { // a drawing problem must never take the ticket down: no chart, same buttons
+    try {
+      const img = chartFor(s, c, opts), r = row(parent); r.size = new Size(0, opts.h)
+      const wi = r.addImage(img); wi.resizable = true; wi.applyFittingContentMode()
+      return r
+    } catch (e) { return null }
+  }
+  // Large: lots, Buy and Sell share one slim row. Armed: Cancel / Confirm take the whole row.
+  const orderRow = (parent, h) => {
+    if (s.pending && s.pending.side) return tradeRow(parent, h)
+    const r = row(parent)
+    stepper(r, h, 124); r.addSpacer(8)
+    pill(r, "Buy", "buy", "Buy", UI.blue, UI.white, h); r.addSpacer(6)
+    pill(r, "Sell", "sell", "Sell", UI.red, UI.white, h)
   }
   const closeRow = parent => {
     const r = row(parent)
@@ -670,20 +761,22 @@ function render(s, family) {
   // ---- trade: large / extra large ----
   if (tall) {
     header()
-    w.addSpacer(8)
+    w.addSpacer(6)
     searchField(w, 34, 17, true)
-    w.addSpacer(5)
+    w.addSpacer(4)
     const meta = row(w)
     t(meta, `${c.sym} · lot ${inst.lot} · tick ${inst.tick}`, Font.systemFont(11), UI.secondary)
     meta.addSpacer(null)
     changePill(meta); meta.addSpacer(6); star(meta, 22)
-    w.addSpacer(8)
+    w.addSpacer(4)
+    // With open positions the Close-all row takes room, so the chart is shorter (no volume bars) until they are closed.
+    chart(w, { w: 306, h: open.length ? 34 : 72 }); w.addSpacer(4)
 
     const card = w.addStack(); card.layoutVertically(); card.backgroundColor = UI.card; card.cornerRadius = 12
     ser.forEach((m, i) => {
       const on = i === s.monthIdx
       const k = control(card, on ? undefined : `m${i}`, `Select ${MONTHS[m.m]} ${m.y} contract`)
-      k.setPadding(7, 12, 7, 12)
+      k.setPadding(open.length ? 5 : 3, 12, open.length ? 5 : 3, 12)
       t(k, `${FULL[m.m]} ${m.y}`, on ? Font.semiboldSystemFont(14) : Font.systemFont(14), UI.label)
       k.addSpacer(8)
       t(k, `${m.expiry.getDate()} ${MONTHS[m.expiry.getMonth()]} · ${daysLeft(m.expiry)}d`, Font.systemFont(11), UI.secondary)
@@ -694,10 +787,8 @@ function render(s, family) {
       if (i < ser.length - 1) hairline(card, 12)
     })
 
-    w.addSpacer(8)
-    stepper(w, 30)
-    w.addSpacer(6)
-    tradeRow(w, 34)
+    w.addSpacer(7)
+    orderRow(w, 30)
     if (open.length) { w.addSpacer(6); closeRow(w) }
     w.addSpacer(null)
     t(w, statusText, Font.systemFont(11), statusColor)
@@ -715,7 +806,10 @@ function render(s, family) {
     w.addSpacer(5)
     searchField(w, 26, 13, false)
     w.addSpacer(3)
-    t(w, `₹${money(px)}`, Font.semiboldSystemFont(21), UI.label)
+    const pr = row(w)
+    t(pr, `₹${money(px)}`, Font.semiboldSystemFont(21), UI.label)
+    pr.addSpacer(null)
+    chart(pr, { w: 52, h: 22, mini: true })
     w.addSpacer(4)
     monthSegment(w, 22)
     w.addSpacer(5)
@@ -739,7 +833,7 @@ function render(s, family) {
   t(left, `₹${money(px)}`, Font.semiboldSystemFont(26), UI.label)
   left.addSpacer(3)
   const meta = row(left)
-  changePill(meta); meta.addSpacer(6); t(meta, `Lot ${inst.lot}`, Font.systemFont(11), UI.secondary); meta.addSpacer(6); star(meta, 22)
+  changePill(meta); meta.addSpacer(6); chart(meta, { w: 50, h: 22, mini: true }); meta.addSpacer(6); star(meta, 22) // the lot size is on the stepper
   monthSegment(right, 24)
   right.addSpacer(6)
   stepper(right, 28)
@@ -836,14 +930,20 @@ async function watchlistEditor(s) {
 async function newOrder(s) {
   if (!(await pickContract(s))) return
   const c = current(s), inst = INSTRUMENTS[s.symbol]
-  const f = new Alert()
-  f.title = `${c.sym}  ₹${money(futPrice(s.symbol, c.expiry))}`
-  f.message = `${BANNER}\nLot size ${inst.lot}, tick ${inst.tick}, expires ${fmtDate(c.expiry)}.\nQuantity is in units (a multiple of the lot size). Leave price blank for MARKET.`
-  f.addTextField(`Quantity (units; 1 lot = ${inst.lot})`, String(LOTS[s.lotsIdx] * inst.lot))
-  f.addTextField("Limit price (blank = market)", "")
-  f.addTextField("Product (MIS / NRML)", s.product)
-  f.addAction("BUY"); f.addAction("SELL"); f.addCancelAction("Back")
-  const choice = await f.presentAlert()
+  let f, choice, typed = [String(LOTS[s.lotsIdx] * inst.lot), "", s.product]
+  while (true) {
+    f = new Alert()
+    f.title = `${c.sym}  ₹${money(futPrice(s.symbol, c.expiry))}`
+    f.message = `${BANNER}\nLot size ${inst.lot}, tick ${inst.tick}, expires ${fmtDate(c.expiry)}.\nQuantity is in units (a multiple of the lot size). Leave price blank for MARKET.\nChart = simulated 30-day candles for this contract.`
+    f.addTextField(`Quantity (units; 1 lot = ${inst.lot})`, typed[0])
+    f.addTextField("Limit price (blank = market)", typed[1])
+    f.addTextField("Product (MIS / NRML)", typed[2])
+    f.addAction("BUY"); f.addAction("SELL"); f.addAction("Chart"); f.addCancelAction("Back")
+    choice = await f.presentAlert()
+    if (choice !== 2) break
+    typed = [f.textFieldValue(0), f.textFieldValue(1), f.textFieldValue(2)]
+    try { await QuickLook.present(chartFor(s, c, { w: 360, h: 300 }), false) } catch (e) { /* chart is optional; the ticket stays usable */ }
+  }
   if (choice < 0) return
   const req = {
     sym: c.sym, side: choice === 0 ? "BUY" : "SELL",
