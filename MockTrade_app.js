@@ -761,34 +761,34 @@ function render(s, family) {
   // ---- trade: large / extra large ----
   if (tall) {
     header()
-    w.addSpacer(6)
-    searchField(w, 34, 17, true)
-    w.addSpacer(4)
+    w.addSpacer(5)
+    searchField(w, 30, 16, true)
+    w.addSpacer(3)
     const meta = row(w)
     t(meta, `${c.sym} · lot ${inst.lot} · tick ${inst.tick}`, Font.systemFont(11), UI.secondary)
     meta.addSpacer(null)
     changePill(meta); meta.addSpacer(6); star(meta, 22)
     w.addSpacer(4)
     // With open positions the Close-all row takes room, so the chart is shorter (no volume bars) until they are closed.
-    chart(w, { w: 306, h: open.length ? 34 : 72 }); w.addSpacer(4)
+    chart(w, { w: 306, h: open.length ? 50 : 100 }); w.addSpacer(3)
 
     const card = w.addStack(); card.layoutVertically(); card.backgroundColor = UI.card; card.cornerRadius = 12
     ser.forEach((m, i) => {
       const on = i === s.monthIdx
       const k = control(card, on ? undefined : `m${i}`, `Select ${MONTHS[m.m]} ${m.y} contract`)
-      k.setPadding(open.length ? 5 : 3, 12, open.length ? 5 : 3, 12)
-      t(k, `${FULL[m.m]} ${m.y}`, on ? Font.semiboldSystemFont(14) : Font.systemFont(14), UI.label)
+      k.setPadding(open.length ? 4 : 2, 12, open.length ? 4 : 2, 12)
+      t(k, `${MONTHS[m.m]} ${m.y}`, on ? Font.semiboldSystemFont(13) : Font.systemFont(13), UI.label)
       k.addSpacer(8)
       t(k, `${m.expiry.getDate()} ${MONTHS[m.expiry.getMonth()]} · ${daysLeft(m.expiry)}d`, Font.systemFont(11), UI.secondary)
       k.addSpacer(null)
-      t(k, `₹${money(futPrice(s.symbol, m.expiry))}`, Font.semiboldSystemFont(14), UI.label)
+      t(k, `₹${money(futPrice(s.symbol, m.expiry))}`, Font.semiboldSystemFont(13), UI.label)
       k.addSpacer(8)
       if (on) icon(k, "checkmark", 12, UI.blue); else k.addSpacer(12)
       if (i < ser.length - 1) hairline(card, 12)
     })
 
     w.addSpacer(7)
-    orderRow(w, 30)
+    orderRow(w, 28)
     if (open.length) { w.addSpacer(6); closeRow(w) }
     w.addSpacer(null)
     t(w, statusText, Font.systemFont(11), statusColor)
