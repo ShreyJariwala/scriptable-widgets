@@ -5,16 +5,19 @@ Widget scripts for Scriptable (iPhone + iPad) that update themselves from this r
 | File | What it does |
 |---|---|
 | `Bootstrap.js` | One-time installer. Paste it into Scriptable on a new device and run it once. |
-| `Updater.js` | Pulls the latest scripts from this repo into the Scriptable folder. |
+| `Updater.js` | Pulls the latest scripts from this repo into the Scriptable folder. Written by Bootstrap, not by itself. |
 | `WidgetKit.js` | Library: 5 templates (clock, live JSON value, stats list, checklist, progress), 5 themes, one layout for small/medium/large, iPad extraLarge and Lock Screen widgets. Caches API data for offline use. |
 | `WidgetBuilder.js` | Run in Scriptable: pick template -> fill fields -> preview any size -> save a ready-to-use widget script. |
-| `MockTrade.js` | Stand-alone **mock trading** test widget (see below). No network, no API key. |
-| `manifest.json` | Lists the files the updater installs. **Add new scripts here or they won't sync.** |
+| `MockTrade.js` | Small launcher for the **mock trading** test widget. It runs the app file `MockTrade_<channel>.js` that the updater installs. Written by Bootstrap. |
+| `MockTrade_app.js` | The mock trading app itself (see below). Installed on the phone as `MockTrade_stable.js`. No network, no API key. |
+| `Journal.js`, `journal/` | Optional trading-journal sync to your own Google Sheet (setup in `journal/SETUP.md`). Installed as `Journal_stable.js`. Mock trades only. |
+| `manifest.json` | Lists what the updater installs: `files` (copied as they are) and `apps` (installed per channel as `<Name>_<channel>.js`). **Add new scripts here or they won't sync.** |
+| `design/` | Architecture notes and the on-device probe script. Not installed on devices. |
 | `docs/` | Scriptable documentation as Markdown, copied from https://scriptable.app/docs/ for reference. Not installed on devices. |
 
 ## First install on a device
-1. In Scriptable, create a script named `Bootstrap`, paste the contents of `Bootstrap.js`, and run it.
-2. Run `WidgetBuilder`, design a widget, and save it. Add a Scriptable widget and pick the saved script.
+1. In Scriptable, create a script named `Bootstrap`, paste the contents of `Bootstrap.js`, and run it. It installs the launcher, the updater and every file in `manifest.json`.
+2. Add a Scriptable widget and pick `MockTrade`, or run `WidgetBuilder`, design a widget, and save it. Add a Scriptable widget and pick the saved script.
 
 ## How auto-update works
 - Running `WidgetBuilder` or any generated widget script checks the latest commit on `main`: every time you run it in the Scriptable app, and at most once every 6 hours when a widget refreshes on its own (5 second network timeout, and a failed or offline attempt also waits 6 hours).
@@ -35,10 +38,10 @@ The next in-app run on your iPhone/iPad picks it up. To roll back, revert the co
 ## Mock trading test widget (for testers)
 `MockTrade.js` lets someone try the futures order flow without touching Zerodha: pick an underlying (NSE or MCX), pick a contract month, then Buy / Sell. Choose RELIANCE and the next three monthly contracts are listed automatically (e.g. DEC, JAN, FEB), named the way Kite names them (`RELIANCE26DECFUT`, exchange `NFO` in the API). It is a **simulation only**: it makes no network requests of its own, asks for no API key or login, and is not connected to Kite or any trading code. (The only network use is the optional GitHub update check described below, and only if `Updater.js` is installed.) Prices are made-up numbers, and everything it records stays in one file on the device (`mocktrade-state.json`).
 
-**Install (one file, no other scripts needed)**
-1. On the iPhone/iPad, open `https://raw.githubusercontent.com/ShreyJariwala/scriptable-widgets/main/MockTrade.js` in Safari.
-2. Select all, copy, then in Scriptable tap **+**, paste, and name it `MockTrade`. (Or Share -> Save to Files -> iCloud Drive/Scriptable.)
-3. Add a Scriptable widget (small, medium or large), edit it, choose `MockTrade`.
+**Install**
+1. Run `Bootstrap` (see First install). It writes `MockTrade` (the launcher), `Updater` and the app file.
+2. Add a Scriptable widget (small, medium or large), edit it, choose `MockTrade`.
+The launcher never contains app logic: every update replaces only the app file, and if a new app file fails to load, the previous copy runs and the widget says so.
 
 **On the widget** (controls need iOS/iPadOS 17+; the look follows iOS system colours and switches between light and dark mode)
 - **Three screens**, switched by the control at the top: **Positions** (home), **Watchlist** and **Trade**. Medium and small show icons (list, star, arrows); large shows words. The screen you leave it on is remembered.
@@ -50,8 +53,8 @@ The next in-app run on your iPhone/iPad picks it up. To roll back, revert the co
 - Large widgets also show **Close all (N)** and the total P&L whenever mock positions are open. It needs a second tap (**Confirm close N**) and closes each position with an opposite MARKET order. If one fails (for example a simulated 403) the rest still close and the result says `⚠ Closed 1 of 2 · ...`; tap again to retry. Resting LIMIT orders are not touched.
 - **Update** (large footer, medium top right) does what `Bootstrap` does: it force-downloads every script in `manifest.json` from GitHub and reports the result in the status line (`↻ Updated 2 scripts`, `↻ Already up to date`, or `✕ Update failed: ...`). Bootstrap itself shows an alert, which a widget cannot, so the button calls the same `Updater.js`. It needs `Updater.js` installed; if it is missing the widget says to run Bootstrap once. New code applies on the next refresh.
 - **Positions is the home view.** The widget opens on it. The view you leave it on is remembered. Ticket controls (Buy, Sell, Confirm, lots, months, symbol) are ignored unless the ticket is showing, so a tap on a stale widget image can never place an order. The positions view shows: open P&L, realised P&L and count, then one row per open position (`Long 500 · NRML · avg 2,484.20`, LTP and P&L; green or red). The large widget shows 4 rows, medium 3, small 2, with `+N more` when there are more (the full list is under Positions in the app). The large view also has **Close all**. **Trade** takes you back to the order ticket.
-- **Journal** is a placeholder for syncing your trading journal to Google Sheets. It does nothing yet: tapping it only shows `ⓘ Journal sync is a placeholder: not connected, nothing was sent`. The same entry is in the app menu. When we build it, it will be a separate step with its own sign-in kept in the Scriptable Keychain, never in this repo.
-- The version (`v1.8.0 · 86f8e91`: script version and the last synced commit) is shown bottom right in light grey.
+- **Journal** sends your mock orders and positions to your own Google Sheet through an Apps Script web app you deploy (`journal/SETUP.md`). Its address and token are kept in the phone's Keychain, never in this repo. Without that setup it shows `ⓘ Journal is not set up` and nothing is sent.
+- The version (`v1.10.0 · 86f8e91`: script version and the last synced commit) is shown bottom right in light grey.
 - The status line shows the last result: green for success, red for an error, orange for a warning or unknown outcome.
 - The contract list rolls forward by itself as contracts expire.
 
