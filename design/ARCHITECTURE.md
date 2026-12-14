@@ -159,7 +159,9 @@ questions. No sandbox button, no approval prompts. If an update fails she keeps 
 | U6 | Needs a second device | Pending |
 | U7 | **Proven**: with the same name in both folders, the iCloud copy wins; this phone runs scripts from the iCloud folder | The Updater must write to the folder the scripts live in |
 | U9 | **PASS**: API and raw agree, 57 of 60 API calls left; raw by SHA took 4.7 s once; a missing branch answers 422, not 404 | Widget fetches need a generous timeout (8 to 10 s) or must run only when stale; treat 422 as "no such branch" |
-| U4, U8, U2 in widget | Pending: widget results | Decides whether downloads can run inside a widget refresh |
+| U4 | **PASS**: an imported module's async `main()` runs inside the widget, and 14 button taps re-ran it | The shell can load the app in a widget run, including after a button tap |
+| U2 in widget | **PASS**: 40 ms for 100 KB | Re-verifying the app file's hash on every widget run is cheap |
+| U8 | **Proven**: a requested 60 s refresh happened every 127 to 202 s (median 202 s) | iOS decides refresh timing. Never rely on a refresh for the 60 s Confirm window or the soak clock: check timestamps when a tap or refresh arrives |
 | U10 | Pending: manual Face ID test | Pending |
 
 ## 10. Tests to run on a real phone before building (about 10 minutes each, all Unknown today)
