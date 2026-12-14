@@ -17,6 +17,7 @@ Widget scripts for Scriptable (iPhone + iPad) that update themselves from this r
 
 ## First install on a device
 1. In Scriptable, create a script named `Bootstrap`, paste the contents of `Bootstrap.js`, and run it. It installs the launcher, the updater and every file in `manifest.json`.
+   **Owner's phone only:** set `const OWNER = true` at the top before running. Bootstrap then lists every branch on GitHub and asks which one the Sandbox should follow (production stays on `main`). Cancel keeps the current choice; run Bootstrap again any time to pick another branch. On any other phone leave `OWNER = false`: no question is asked and only `main` is followed.
 2. Add a Scriptable widget and pick `MockTrade`, or run `WidgetBuilder`, design a widget, and save it. Add a Scriptable widget and pick the saved script.
 
 ## How auto-update works
