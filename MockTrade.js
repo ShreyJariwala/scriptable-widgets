@@ -10,6 +10,7 @@ const ORANGE = Color.dynamic(new Color("#FF9500"), new Color("#FF9F0A"))
 async function launch() {
   const tap = args.widgetAction ? args.widgetAction.id : null
   const inWidget = !!(config.runsInWidget || args.widgetAction)
+  const fast = !!tap && !tap.startsWith("sb-") // an ordinary button tap: do the least possible before drawing
   let U = null
   try { U = importModule("Updater") } catch (e) { /* not installed: run what is on disk */ }
   const call = async (fn, ...a) => { try { return U ? await U[fn](...a) : null } catch (e) { return { error: String((e && e.message) || e) } } }
@@ -30,10 +31,12 @@ async function launch() {
   let ch = await info()
   if (ch.expired) notice = "↻ Sandbox ended after 12 hours: back on production"
 
-  await call("heal", ch.name)
+  // Refreshes and the app repair an interrupted install first. A button tap skips that (and the second state read):
+  // if the app file really is missing, running it fails and the fallback below uses the previous copy.
+  if (!fast) await call("heal", ch.name)
   // Never on a button tap (taps must stay instant). Widget refreshes are throttled; the app checks every time it is opened.
   if (!tap) await call("update", { channel: ch.name, ...(inWidget ? { minHours: ch.name === "sandbox" ? 0.15 : 6, timeout: 5 } : {}) })
-  ch = await info()
+  if (!fast) ch = await info()
 
   const brief = e => String((e && e.message) || e).slice(0, 80)
   const run = (slot, name, sha, text) => importModule(`${APP}_${slot}`).main({ config, args, Script, channel: name, sha, owner: ch.owner, updater: U, notice: text })
