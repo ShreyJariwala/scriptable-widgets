@@ -22,7 +22,7 @@ const STORES = { stable: "mocktrade-state.json", sandbox: "mocktrade-sandbox-sta
 const store = () => STORES[CTX.channel] || STORES.stable
 const isSandbox = () => CTX.channel === "sandbox"
 const STATE_VERSION = 2 // saved-data format; bump to discard older saved data
-const APP_VERSION = "1.9.0" // shown bottom right of the widget
+const APP_VERSION = "1.9.0-sandbox" // shown bottom right of the widget
 const LOTS = [1, 2, 3, 5, 10]
 const PRODUCTS = ["MIS", "NRML"] // CNC is for cash equity, not futures
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
