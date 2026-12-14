@@ -33,7 +33,7 @@ git push
 The next in-app run on your iPhone/iPad picks it up. To roll back, revert the commit and push, or restore the `.bak` file.
 
 ## Mock trading test widget (for testers)
-`MockTrade.js` lets someone try the pick-a-symbol / Buy / Sell flow without touching Zerodha. It is a **simulation only**: it makes no network requests, asks for no API key or login, and is not connected to Kite or any trading code. Prices are made-up numbers, and everything it records stays in one file on the device (`mocktrade-state.json`).
+`MockTrade.js` lets someone try the futures order flow without touching Zerodha: pick an underlying (NSE or MCX), pick a contract month, then Buy / Sell. Choose RELIANCE and the next three monthly contracts are listed automatically (e.g. DEC, JAN, FEB), named the way Kite names them (`RELIANCE26DECFUT`, exchange `NFO` in the API). It is a **simulation only**: it makes no network requests, asks for no API key or login, and is not connected to Kite or any trading code. Prices are made-up numbers, and everything it records stays in one file on the device (`mocktrade-state.json`).
 
 **Install (one file, no other scripts needed)**
 1. On the iPhone/iPad, open `https://raw.githubusercontent.com/ShreyJariwala/scriptable-widgets/main/MockTrade.js` in Safari.
@@ -41,15 +41,21 @@ The next in-app run on your iPhone/iPad picks it up. To roll back, revert the co
 3. Add a Scriptable widget (small, medium or large), edit it, choose `MockTrade`.
 
 **On the widget** (buttons need iOS/iPadOS 17+)
-- `◀ ▶` change the symbol, `− +` change the quantity (medium and large).
-- **BUY / SELL** arms an order; **Confirm** sends the mock order, **Cancel** disarms it. Changing the symbol or quantity also disarms it, so one tap can never place an order.
-- The last result shows at the bottom (`✓ BUY 10 RELIANCE @ 2,451.20 COMPLETE`, or `✕ ...` for a failure).
+- `◀ ▶` step through the underlyings; `→ MCX` / `→ NSE` jumps between segments (medium and large).
+- The month buttons (`●DEC  JAN  FEB`) pick the contract; the selected one is marked. The list rolls forward by itself as contracts expire.
+- `− +` change the number of lots (shown with the units, e.g. `2 lots (1000)`).
+- **BUY / SELL** arms an order; **Confirm** sends the mock order, **Cancel** disarms it. Changing the symbol, month or lots also disarms it, so one tap can never place an order.
+- The last result shows at the bottom (`✓ BUY 1000 RELIANCE27JANFUT @ 2,501.25 COMPLETE`, or `✕ ...` for a failure).
 
 **In the app** (tap the widget outside a button, or run `MockTrade` in Scriptable)
-- New order with quantity, optional limit price (blank = MARKET) and product (CNC/MIS/NRML); it shows the simulated `POST /orders/regular` request and a Kite-style response.
+- New order: segment -> underlying (with search, e.g. type `rel`) -> contract month -> quantity in units, optional limit price (blank = MARKET) and product (MIS/NRML). It shows the simulated `POST /orders/regular` request with the contract value, and a Kite-style response.
+- Checks like the real API: quantity must be a multiple of the lot size, price a multiple of the tick, product MIS or NRML (CNC is rejected for futures).
+- **Contracts & expiries** lists every instrument's next three contracts with their expiry dates.
 - Order book, positions with P&L, and cancelling open LIMIT orders. A resting LIMIT order fills the next time the script runs and the simulated price crosses it.
 - **Simulate failure on the next order**: reject (insufficient funds), 403 session expired, 429 rate limit, or a timeout where the order was or was not placed. Use these to check the tester's error handling.
 - **Reset mock data** clears everything.
+
+**What is real and what is made up.** Contract naming, NSE's last-Tuesday expiry rule, the RELIANCE lot (500) and the MCX lot sizes for GOLDM, CRUDEOIL, CRUDEOILM, NATURALGAS and COPPER were cross-checked against public sources. Other NSE lot sizes, the gold-mini and natural-gas expiry days (sources disagreed), all prices, and the cost-of-carry pricing between months are illustrative. Real values come from Kite's instrument master, and exchange holidays are not modelled.
 
 Testers who install only this file do not get auto-updates; to get them, run `Bootstrap.js` instead (it installs everything in `manifest.json`).
 
