@@ -195,6 +195,24 @@ questions. No sandbox button, no approval prompts. If an update fails she keeps 
 8. Migration order for the phones, because the Updater and shell are frozen: **you** update first
    and confirm; then mama's phone gets one Bootstrap run, done together in person or on a call.
 
+## 11a. Build status (sandbox switch built, owner test pending)
+
+Built on this branch; `main` and mama's phone are untouched. Tested in the mock harness (app 0-18, channels 1-14, plus mutation checks) and once against the real GitHub test branches from the PC.
+
+| Piece | State |
+| --- | --- |
+| `Updater.js` v2: stable/sandbox channels, owner flag, optional per-file SHA-256, stage then swap with `_prev`, heal after a kill, bad-commit list, frozen files, arm/confirm/lease | Built |
+| `MockTrade.js` launcher: picks the channel, updates, loads the app, falls back sandbox to production to previous copy, owns the sandbox buttons | Built |
+| `MockTrade_app.js` (the app, now a module): separate sandbox data file, orange SANDBOX badge, tint, Production button, owner-only chips and menu entries | Built |
+| `Bootstrap.js` v2: installs the two frozen files, sets or clears the owner flag, resets the channel | Built |
+| `manifest.json` v2: `files` (shared libraries, stable only) and `apps` (one file per channel) | Built |
+| Owner test kit: `design/Bootstrap-owner-test.js` follows `design/channels-and-hardening` as stable and `design/sandbox-demo` as sandbox | Built |
+| Soak (24 h first-seen), version counter, `tools/release` script that writes the hash manifest, `.gitattributes` | **Not built** (next: hardening) |
+| Create `dev` and its owner-only ruleset; promote to `main`; README and SECURITY updates; Bootstrap re-run on mama's phone | **Not done** (needs the owner's yes, after the phone test) |
+| Signed manifest (Ed25519) | Deferred until real-broker code |
+
+Because nothing frozen is deployed yet, the Updater and launcher can still change before release. They freeze when promoted.
+
 ## 12. Decisions needed from the owner
 
 1. Build **B2 with A2 and A3** now, and leave A4 (signing) until real-broker code? (recommended)
