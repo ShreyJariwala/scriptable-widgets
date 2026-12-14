@@ -231,6 +231,26 @@ function positions(s) {
   return Object.values(book).map(b => ({ ...b, unrealised: b.qty === 0 ? 0 : (ltpOf(b.symbol) - b.avg) * b.qty * b.mult }))
 }
 
+const openPositions = s => positions(s).filter(p => p.qty !== 0)
+
+// Closes every open mock position with an opposite MARKET order, one by one. A failure on one
+// (e.g. a simulated 403) does not stop the rest; the summary says how many closed. Resting LIMIT
+// orders are not touched.
+function closeAll(s) {
+  const open = openPositions(s)
+  if (!open.length) return "Nothing to close"
+  let ok = 0, unknown = 0
+  const failed = []
+  open.forEach(p => {
+    const r = placeOrder(s, { sym: p.symbol, side: p.qty > 0 ? "SELL" : "BUY", qty: Math.abs(p.qty), product: p.product })
+    if (r.http === 200) ok++
+    else if (r.http === 0) unknown++
+    else failed.push(r.summary.replace(/^✕ /, ""))
+  })
+  if (ok === open.length) return `✓ Closed ${ok} position${ok > 1 ? "s" : ""}`
+  return `⚠ Closed ${ok} of ${open.length}` + (failed.length ? ` · ${failed[0]}` : "") + (unknown ? " · outcome unknown, check order book" : "")
+}
+
 // ---------- widget ----------
 
 function applyAction(s, id) {
@@ -242,7 +262,9 @@ function applyAction(s, id) {
   else if (id === "lot-") { s.lotsIdx = Math.max(0, s.lotsIdx - 1); s.pending = null }
   else if (id === "buy" || id === "sell") s.pending = { side: id.toUpperCase() }
   else if (id === "cancel") s.pending = null
-  else if (id === "confirm" && s.pending) {
+  else if (id === "closeall") s.pending = openPositions(s).length ? { all: true } : null
+  else if (id === "confirmall" && s.pending && s.pending.all) { s.last = closeAll(s); s.pending = null }
+  else if (id === "confirm" && s.pending && s.pending.side) {
     const c = current(s), lots = LOTS[s.lotsIdx]
     s.last = placeOrder(s, { sym: c.sym, side: s.pending.side, qty: lots * INSTRUMENTS[s.symbol].lot, product: s.product }).summary
     s.pending = null
@@ -307,7 +329,7 @@ function render(s, family) {
       parent.addSpacer(4)
     }
     const act = row(parent)
-    if (s.pending) {
+    if (s.pending && s.pending.side) {
       act.addButton(`Confirm ${s.pending.side} ${LOTS[s.lotsIdx]}L`, { id: "confirm" })
       act.addSpacer(8)
       act.addButton("Cancel", { id: "cancel" })
@@ -362,9 +384,25 @@ function render(s, family) {
     })
     w.addSpacer(8)
     controls(w, false)
+    // Close all: only when something is open; needs a second tap to confirm, like BUY / SELL.
+    const open = openPositions(s)
+    if (open.length) {
+      w.addSpacer(4)
+      const cr = row(w)
+      if (s.pending && s.pending.all) {
+        cr.addButton(`Confirm close ${open.length}`, { id: "confirmall" })
+        cr.addSpacer(8)
+        cr.addButton("Cancel", { id: "cancel" })
+      } else {
+        cr.addButton(`Close all (${open.length})`, { id: "closeall" })
+        cr.addSpacer(null)
+        const pnl = open.reduce((a, p) => a + p.unrealised, 0)
+        t(cr, `P&L ${pnl >= 0 ? "+" : "−"}₹${money(Math.abs(pnl))}`, Font.mediumSystemFont(12), new Color(pnl >= 0 ? "#4ADE80" : "#F87171"))
+      }
+    }
     w.addSpacer(null)
-    t(w, s.last || "No mock orders yet", Font.systemFont(11), s.last && s.last.startsWith("✕") ? new Color("#F87171") : muted)
-    s.orders.slice(-3).reverse().forEach(o => t(w, `${o.order_id}  ${o.params.transaction_type} ${o.params.quantity} ${o.params.tradingsymbol}  ${o.status}`, Font.systemFont(11), muted))
+    t(w, s.last || "No mock orders yet", Font.systemFont(11), s.last && s.last.startsWith("✕") ? new Color("#F87171") : s.last && s.last.startsWith("⚠") ? warn : muted)
+    s.orders.slice(-2).reverse().forEach(o => t(w, `${o.order_id}  ${o.params.transaction_type} ${o.params.quantity} ${o.params.tradingsymbol}  ${o.status}`, Font.systemFont(11), muted))
     return w
   }
   if (small) {

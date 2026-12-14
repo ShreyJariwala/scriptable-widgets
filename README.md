@@ -44,6 +44,7 @@ The next in-app run on your iPhone/iPad picks it up. To roll back, revert the co
 - `◀ ▶` step through the underlyings; `→ MCX` / `→ NSE` jumps between segments (medium and large).
 - Small and medium widgets: month buttons (`●DEC  JAN  FEB`) pick the contract; the selected one is marked.
 - Large and extra-large widgets: the months are rows, one per contract, showing its own price and expiry (`● DEC 2026   Tue 29 DEC · 16d   ₹2,484.20`). Tap a row to select it. The latest three mock orders are listed at the bottom.
+- Large widgets also show **Close all (N)** with your open mock positions and their total P&L whenever something is open. It needs a second tap (**Confirm close N**) and closes each position with an opposite MARKET order. If one fails (for example a simulated 403) the rest still close and the result says `⚠ Closed 1 of 2 · ...`; tap again to retry. Resting LIMIT orders are not touched.
 - The contract list rolls forward by itself as contracts expire.
 - `− +` change the number of lots (shown with the units, e.g. `2 lots (1000)`).
 - **BUY / SELL** arms an order; **Confirm** sends the mock order, **Cancel** disarms it. Changing the symbol, month or lots also disarms it, so one tap can never place an order.
