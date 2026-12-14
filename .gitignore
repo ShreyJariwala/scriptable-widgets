@@ -1,0 +1,4 @@
+*.bak
+wk-installed.json
+wk-cache-*.json
+.DS_Store
