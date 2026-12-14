@@ -12,6 +12,10 @@
 //   U10 (manual) Face ID on Scriptable vs widget buttons
 
 const REPO = "ShreyJariwala/scriptable-widgets"
+const PROBE_VERSION = "3"
+// Self-update: Probe pulls its own latest copy from the design branch (never from main, so it can never
+// reach the production phone). It fetches by commit SHA, syntax-checks, then overwrites itself.
+const SELF_BRANCH = "design/channels-and-hardening", SELF_PATH = "design/Probe.js"
 
 // ---------- SHA-256 (pure JavaScript, no dependencies) ----------
 function utf8(str) {
@@ -78,10 +82,42 @@ const rm = n => { try { if (fm.fileExists(P(n))) fm.remove(P(n)) } catch (e) { /
 const sleep = ms => new Promise(r => setTimeout(r, ms))
 const OK_MODULE = n => `module.exports = { version: ${n}, async main(ctx) { await Promise.resolve(); return "ok-" + ctx + "-v${n}" } }`
 
+// Returns { updated, sha, skipped, error }. Never throws. New code runs from the next launch.
+async function selfUpdate(opts) {
+  const o = Object.assign({ force: false, minMinutes: 0, timeout: 6 }, opts || {})
+  const stateFile = "wk-probe-update.json"
+  const st = readJSON(stateFile, {})
+  try {
+    if (!o.force && o.minMinutes && st.checkedAt && Date.now() - st.checkedAt < o.minMinutes * 60000) return { updated: false, sha: st.sha, skipped: "checked recently" }
+    st.checkedAt = Date.now(); writeFile(stateFile, JSON.stringify(st)) // stamp attempts so an offline phone does not retry every refresh
+    const get = async (url, headers) => {
+      const r = new Request(url); r.headers = Object.assign({ "User-Agent": "scriptable-probe" }, headers || {}); r.timeoutInterval = o.timeout
+      const body = await r.loadString()
+      if (r.response.statusCode !== 200) throw new Error("HTTP " + r.response.statusCode)
+      return body
+    }
+    const sha = (await get(`https://api.github.com/repos/${REPO}/commits/${SELF_BRANCH}`, { Accept: "application/vnd.github.sha" })).trim()
+    if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error("unexpected answer from GitHub")
+    const mine = readFile("Probe.js")
+    if (mine === null) return { updated: false, sha, error: "this script must be named exactly Probe" }
+    const next = await get(`https://raw.githubusercontent.com/${REPO}/${sha}/${SELF_PATH}`)
+    if (!next.startsWith("// Probe.js")) throw new Error("downloaded file is not Probe.js")
+    new Function("return (async () => {\n" + next + "\n})") // syntax check only; nothing runs
+    st.sha = sha; st.checkedAt = Date.now()
+    if (next === mine) { writeFile(stateFile, JSON.stringify(st)); return { updated: false, sha, skipped: "up to date" } }
+    writeFile("Probe.js.bak", mine)
+    writeFile("Probe.js", next)
+    st.updatedAt = Date.now(); writeFile(stateFile, JSON.stringify(st))
+    return { updated: true, sha }
+  } catch (e) { return { updated: false, error: String(e && e.message || e) } }
+}
+const updateNote = u => u.updated ? `updated to ${u.sha.slice(0, 7)}, applies on the next run` : u.error ? "update check failed: " + u.error : "up to date (" + String(u.sha || "").slice(0, 7) + ")"
+
 // ---------- widget mode (U2 in a widget, U4, U8, U10) ----------
 async function runWidget() {
+  const upd = await selfUpdate({ force: !!(args.widgetAction && args.widgetAction.id === "update"), minMinutes: 10, timeout: 5 })
   const st = readJSON("wk-probe-widget.json", { taps: 0, renders: [], lastLoad: "", lastHashMs: null, lastTapAt: null })
-  if (args.widgetAction) { st.taps++; st.lastTapAt = Date.now() }
+  if (args.widgetAction && args.widgetAction.id === "tap") { st.taps++; st.lastTapAt = Date.now() }
   let loaded = "module missing: run Probe in the app first"
   const t0 = Date.now()
   try { const m = importModule("wk-probe-ok"); loaded = await m.main("widget") } catch (e) { loaded = "ERROR: " + String(e && e.message || e) }
@@ -93,12 +129,13 @@ async function runWidget() {
   const w = new ListWidget()
   w.refreshAfterDate = new Date(Date.now() + 60000)
   const line = (t, size, color) => { const x = w.addText(t); x.font = Font.systemFont(size || 12); if (color) x.textColor = color; x.lineLimit = 2; return x }
-  line("Probe widget", 15).font = Font.boldSystemFont(15)
+  line("Probe widget v" + PROBE_VERSION, 15).font = Font.boldSystemFont(15)
   line(`Renders ${st.renders.length}   Taps ${st.taps}   ${new Date().toLocaleTimeString()}`)
   line(`U4 async main(): ${st.lastLoad}`)
   line(`U2 hash 100 KB: ${st.lastHashMs} ms`)
   line(`Trigger: ${args.widgetAction ? "button tap " + args.widgetAction.id : "refresh"}`)
-  if (typeof w.addButton === "function") w.addButton("Tap test", { id: "tap" })
+  line(`Update: ${updateNote(upd)}`, 11)
+  if (typeof w.addButton === "function") { w.addButton("Tap test", { id: "tap" }); w.addButton("Update Probe", { id: "update" }) }
   else line("Buttons need iOS 17+", 11)
   Script.setWidget(w)
 }
@@ -265,7 +302,7 @@ function widgetReport() {
 }
 
 async function cleanup() {
-  for (const f of ["wk-probe-ok.js", "wk-probe-throws.js", "wk-probe-syntax.js", "wk-probe-where.js", "wk-probe-slot.txt", "wk-probe-stage.txt", "wk-probe-kill-slot.txt", "wk-probe-kill-stage.txt", "wk-probe-kill-prev.txt", "wk-probe-slot-prev.txt", "wk-probe-uni.txt", "wk-probe-kill.json", "wk-probe-progress.json", "wk-probe-widget.json", "wk-probe-id.json", "wk-probe-results.txt"]) rm(f)
+  for (const f of ["wk-probe-ok.js", "wk-probe-throws.js", "wk-probe-syntax.js", "wk-probe-where.js", "wk-probe-slot.txt", "wk-probe-stage.txt", "wk-probe-kill-slot.txt", "wk-probe-kill-stage.txt", "wk-probe-kill-prev.txt", "wk-probe-slot-prev.txt", "wk-probe-uni.txt", "wk-probe-kill.json", "wk-probe-progress.json", "wk-probe-widget.json", "wk-probe-id.json", "wk-probe-results.txt", "wk-probe-update.json", "Probe.js.bak"]) rm(f)
   if (Keychain.contains("wk.probe")) Keychain.remove("wk.probe")
 }
 
@@ -281,10 +318,15 @@ async function runInApp() {
 const crash = readJSON("wk-probe-progress.json", null)
 if (crash) { add("CRASH", "FAIL", `the last run died during "${crash.step}": Scriptable cannot recover from that step`); rm("wk-probe-progress.json"); rm("wk-probe-syntax.js"); rm("wk-probe-throws.js") }
 
+const startUpdate = await selfUpdate({ timeout: 6 })
+if (startUpdate.updated) {
+  const a = new Alert(); a.title = "Probe updated"; a.message = "Now on " + startUpdate.sha.slice(0, 7) + ". Close this and run Probe again to use the new version. The Probe widget updates itself within about 10 minutes, or tap 'Update Probe' on it."
+  a.addAction("OK"); await a.presentAlert(); return
+}
 const menu = new Alert()
-menu.title = "Probe " + "(phase 0)"
+menu.title = "Probe v" + PROBE_VERSION + " (phase 0)"
 menu.message = "Run all probes first. Then add the Probe widget (medium), wait a few minutes, tap its button, and choose 'Widget results'."
-;["Run all probes", "Widget results", "Kill test for U5", "Check kill test", "Clean up probe files"].forEach(x => menu.addAction(x))
+;["Run all probes", "Widget results", "Kill test for U5", "Check kill test", "Clean up probe files", "Update Probe now"].forEach(x => menu.addAction(x))
 menu.addCancelAction("Close")
 const choice = await menu.presentAlert()
 if (choice === 0) {
@@ -294,6 +336,7 @@ if (choice === 0) {
 } else if (choice === 1) { widgetReport(); await show("Widget results") }
 else if (choice === 2) await killTestStart()
 else if (choice === 3) { const k = killTestCheck(); add("U5k", k.status, k.text); await show("Kill test") }
+else if (choice === 5) { const u = await selfUpdate({ force: true }); const a = new Alert(); a.title = "Update Probe"; a.message = updateNote(u); a.addAction("OK"); await a.presentAlert() }
 else if (choice === 4) { await cleanup(); const a = new Alert(); a.title = "Probe files removed"; a.addAction("OK"); await a.presentAlert() }
 }
 
