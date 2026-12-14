@@ -16,7 +16,7 @@
 
 const STORE = "mocktrade-state.json"
 const STATE_VERSION = 2 // saved-data format; bump to discard older saved data
-const APP_VERSION = "1.8.0" // shown bottom right of the widget
+const APP_VERSION = "1.8.1" // shown bottom right of the widget
 const LOTS = [1, 2, 3, 5, 10]
 const PRODUCTS = ["MIS", "NRML"] // CNC is for cash equity, not futures
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
@@ -899,9 +899,9 @@ async function runApp(query) {
 // ---------- entry ----------
 
 // Self-update from the GitHub repo (only if Updater.js is installed; otherwise this does nothing).
-// Every run in the Scriptable app; in a widget at most once every 6 hours, so button taps stay instant.
-// New code is used from the next run.
-try { await importModule("Updater").update(config.runsInApp ? {} : { minHours: 6, timeout: 5 }) } catch (e) { /* offline or no Updater */ }
+// Every run in the Scriptable app; in a widget only on a refresh (never on a button tap, so taps stay instant),
+// and then at most once every 6 hours. New code is used from the next run.
+if (!args.widgetAction) { try { await importModule("Updater").update(config.runsInApp ? {} : { minHours: 6, timeout: 5 }) } catch (e) { /* offline or no Updater */ } }
 
 if (args.widgetAction || config.runsInWidget) {
   const s = load()
