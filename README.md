@@ -8,6 +8,7 @@ Widget scripts for Scriptable (iPhone + iPad) that update themselves from this r
 | `Updater.js` | Pulls the latest scripts from this repo into the Scriptable folder. |
 | `WidgetKit.js` | Library: 5 templates (clock, live JSON value, stats list, checklist, progress), 5 themes, one layout for small/medium/large, iPad extraLarge and Lock Screen widgets. Caches API data for offline use. |
 | `WidgetBuilder.js` | Run in Scriptable: pick template -> fill fields -> preview any size -> save a ready-to-use widget script. |
+| `MockTrade.js` | Stand-alone **mock trading** test widget (see below). No network, no API key. |
 | `manifest.json` | Lists the files the updater installs. **Add new scripts here or they won't sync.** |
 | `docs/` | Scriptable documentation as Markdown, copied from https://scriptable.app/docs/ for reference. Not installed on devices. |
 
@@ -30,6 +31,27 @@ git commit -m "Describe the change"
 git push
 ```
 The next in-app run on your iPhone/iPad picks it up. To roll back, revert the commit and push, or restore the `.bak` file.
+
+## Mock trading test widget (for testers)
+`MockTrade.js` lets someone try the pick-a-symbol / Buy / Sell flow without touching Zerodha. It is a **simulation only**: it makes no network requests, asks for no API key or login, and is not connected to Kite or any trading code. Prices are made-up numbers, and everything it records stays in one file on the device (`mocktrade-state.json`).
+
+**Install (one file, no other scripts needed)**
+1. On the iPhone/iPad, open `https://raw.githubusercontent.com/ShreyJariwala/scriptable-widgets/main/MockTrade.js` in Safari.
+2. Select all, copy, then in Scriptable tap **+**, paste, and name it `MockTrade`. (Or Share -> Save to Files -> iCloud Drive/Scriptable.)
+3. Add a Scriptable widget (small, medium or large), edit it, choose `MockTrade`.
+
+**On the widget** (buttons need iOS/iPadOS 17+)
+- `◀ ▶` change the symbol, `− +` change the quantity (medium and large).
+- **BUY / SELL** arms an order; **Confirm** sends the mock order, **Cancel** disarms it. Changing the symbol or quantity also disarms it, so one tap can never place an order.
+- The last result shows at the bottom (`✓ BUY 10 RELIANCE @ 2,451.20 COMPLETE`, or `✕ ...` for a failure).
+
+**In the app** (tap the widget outside a button, or run `MockTrade` in Scriptable)
+- New order with quantity, optional limit price (blank = MARKET) and product (CNC/MIS/NRML); it shows the simulated `POST /orders/regular` request and a Kite-style response.
+- Order book, positions with P&L, and cancelling open LIMIT orders. A resting LIMIT order fills the next time the script runs and the simulated price crosses it.
+- **Simulate failure on the next order**: reject (insufficient funds), 403 session expired, 429 rate limit, or a timeout where the order was or was not placed. Use these to check the tester's error handling.
+- **Reset mock data** clears everything.
+
+Testers who install only this file do not get auto-updates; to get them, run `Bootstrap.js` instead (it installs everything in `manifest.json`).
 
 ## Notes
 - You are running whatever is on `main` of this repo, so keep the repo's access limited to you.
