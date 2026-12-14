@@ -31,8 +31,8 @@ async function launch() {
   if (ch.expired) notice = "↻ Sandbox ended after 12 hours: back on production"
 
   await call("heal", ch.name)
-  // Widget refreshes are throttled so button taps stay instant; the app checks every time it is opened.
-  await call("update", { channel: ch.name, ...(inWidget ? { minHours: ch.name === "sandbox" ? 0.15 : 6, timeout: 5 } : {}) })
+  // Never on a button tap (taps must stay instant). Widget refreshes are throttled; the app checks every time it is opened.
+  if (!tap) await call("update", { channel: ch.name, ...(inWidget ? { minHours: ch.name === "sandbox" ? 0.15 : 6, timeout: 5 } : {}) })
   ch = await info()
 
   const brief = e => String((e && e.message) || e).slice(0, 80)
