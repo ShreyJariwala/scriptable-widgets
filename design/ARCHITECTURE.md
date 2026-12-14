@@ -1,9 +1,19 @@
-# Architecture proposal: stable and sandbox channels, safer updates
+# Architecture proposal v2: stable and sandbox channels, safer updates
 
 Status: **proposal, nothing implemented.** Branch: `design/channels-and-hardening`.
 `main` is untouched, so the owner's and mama's phones keep running exactly what they run today.
-A background research agent is checking this design against how comparable systems do it
-(brief: `design/research-agent-brief.md`). This file is updated when its report is in.
+v2 folds in the background research report (brief: `design/research-agent-brief.md`).
+
+## 0. What the research changed (v1 to v2)
+
+| v1 said | Research found | v2 does |
+| --- | --- | --- |
+| Updater and shell come from `main` | **Proven** in `manifest.json`: `Updater.js` is in the manifest, so a hostile `main` could replace the code that checks updates. `Bootstrap.js` also trusts `main` blindly on first install. | `Updater.js` and the shell are **frozen**: removed from the manifest, changed only by re-running Bootstrap on a phone. |
+| Versioned file names plus a pointer file | The app is already one self-contained file, so a multi-file apply is not needed. | Single-file unit: stage, check, then `FileManager.move` over the slot file. Keep a `_prev` copy for rollback. |
+| Soak timed from the commit | A commit's date is set by its author, so it cannot be trusted. | Soak runs on the time **this phone first saw** the new head. |
+| Developer flag in a plain file | Mama's phone must never be able to enter sandbox. | `wk.owner` flag in the Keychain; without it the button is never drawn and the Updater refuses `dev`. |
+| Hashes in the manifest stop attacks | They only stop corruption, stale CDN copies and half-applies. They sit in the same repo, so they do **not** stop a hijacked account. | Said plainly. A signed manifest (Ed25519, key held off GitHub) is a **hard gate before any real-broker code**. |
+| (not covered) | Windows line endings (CRLF) would change a file's hash. | `.gitattributes` forces LF, and the hash script reads git blobs, not working files. |
 
 ## 1. Goals
 
@@ -14,129 +24,165 @@ A background research agent is checking this design against how comparable syste
 
 ## 2. Hard constraints (Scriptable)
 
-- A widget cannot show an Alert or a keyboard. Choices must be buttons (arm, then confirm).
-- A widget button re-runs the same script. Code is loaded by `importModule` (Proven: `docs/reference_importmodule.md`).
-- No hashing in the Data docs (Proven: `docs/reference_data.md`), so SHA-256 must be pure JavaScript.
-- No Face ID API. Nothing here claims to be a lock; it is integrity and separation.
+- A widget cannot show an Alert or a keyboard. Choices are buttons: arm, then confirm (Proven: `reference_args.md`, `reference_widgetstack.md`).
+- Keychain is plain with no biometric flag (Proven: `reference_keychain.md`). No Face ID API.
+- No hashing in the Data docs (Proven: `reference_data.md`), so SHA-256 is about 40 lines of JavaScript. `WebView` plus `crypto.subtle` is not worth it (needs a secure context; Unknown in Scriptable).
+- There is **no process sandbox**: every script shares Keychain and files. "Sandbox" here means separated state and a separate branch, not a security boundary. A hostile `dev` build could read the Keychain. That is acceptable only while everything is a mock.
 
 ## 3. Branch model (GitHub)
 
 | Branch | Purpose | Who follows it |
 | --- | --- | --- |
-| `main` | Production. Only ever receives tested commits from `dev`. | Mama's phone. Owner's phone by default. |
-| `dev` | Sandbox and integration. Every in-progress feature lands here first. | Owner's phone, only while in sandbox mode. |
+| `main` | Production. Only receives tested commits from `dev`. | Mama's phone. Owner's phone by default. |
+| `dev` | Sandbox and integration. | Owner's phone, only while in sandbox mode. |
 | `design/*`, `feature/*` | Short-lived work. Merge into `dev`, never straight into `main`. | Nobody. |
 
-- `dev` gets the same owner-only ruleset as `main` (no other writers, no deletion, no force push).
-- **Promote** = fast-forward `main` to a commit that has already run in the sandbox, then tag it
-  (`v1.9.0`). One command, no rebuild, so what mama gets is byte-for-byte what was tested.
+- `dev` gets the same owner-only ruleset as `main` (no force push, no deletion).
+- **Promote** = `git merge --ff-only dev` into `main`, then tag. `main` is then exactly the commit
+  that ran in the sandbox. A pull request adds nothing for a solo owner against an account takeover.
 - Rollback = a revert commit on `main`; phones pick it up like any update.
 
-## 4. Phone model: one widget, two slots, a tiny shell
+## 4. Phone model: frozen shell, one file per channel
 
 ```
-                 GitHub                                 One phone
-  main ──────────────┐                    ┌─────────────────────────────────────────┐
-  (production)       ├─► Updater.js ────► │  MockTrade.js   shell (about 40 lines)    │
-  dev  ──────────────┘   (verifies,       │    reads wk-channels.json                 │
-  (sandbox)              all-or-nothing)  │    loads the active slot inside try/catch │
-                                          │    on any failure: show stable instead    │
-                                          │                                           │
-                                          │  stable slot  MockTrade.app.<sha>.js      │
-                                          │  sandbox slot MockTrade.app.<sha>.js      │
-                                          │  wk-channels.json  {channel, slots, ...}  │
-                                          │  mocktrade-state.stable.json              │
-                                          │  mocktrade-state.sandbox.json             │
-                                          └─────────────────────────────────────────┘
+              GitHub                                         One phone (flat Scriptable folder)
+  main ──┐                      ┌────────────────────────────────────────────────────────────┐
+         ├─► Updater.js ──────► │  Updater.js          FROZEN  fetch, hash, soak, stage, move │
+  dev ───┘   (fetch by SHA)     │  MockTrade.js        FROZEN  shell, about 30 lines          │
+                                │  MockTrade_stable.js         production app                 │
+                                │  MockTrade_stable_prev.js    last known good                │
+                                │  MockTrade_sandbox.js        dev app (owner's phone only)   │
+                                │  wk-installed.json   adopted sha, head and first-seen time, │
+                                │                      shas known to be bad                   │
+                                │  mocktrade-state.json / mocktrade-sandbox-state.json        │
+                                └────────────────────────────────────────────────────────────┘
 ```
 
-- **Shell** (`MockTrade.js`, from `main` only): reads the channel, loads that slot's app file with
-  `importModule`, renders it. If the sandbox app throws or is missing, it renders the stable app
-  and shows a one-line notice. This answers "a syntax error in the active file cannot be caught by
-  that same file": the shell is a different file that stays on stable.
-- **Slots**: the app code (today's `MockTrade.js`, renamed) is installed as immutable files named
-  by commit (`MockTrade.app.a1b2c3d.js`). A small pointer file says which one is active per slot.
-  Switching or rolling back flips the pointer; it never rewrites a running file. Keep the last two.
-- **Separate data per slot**: `mocktrade-state.stable.json` and `...sandbox.json`. A sandbox
-  change to the saved-data format can never damage the stable data.
-- **Updater, shell and `Sha256.js` come from `main` only**, regardless of channel. A sandbox
-  build can therefore never replace the code that polices updates.
-- Flat file names are used on purpose (they fit today's Updater name rule and need no sub-folder
-  support). Sub-folders would hide the files; that is **Unknown** until tested (Test T1).
+- **Shell** (`MockTrade.js`, the file the widget points at): reads the channel, loads that app
+  file with `importModule` inside try/catch, and calls `Script.setWidget` only after the app returns
+  a built widget. If the sandbox app throws or will not load, the shell switches back to stable,
+  shows a one-line banner and marks that commit bad. If stable itself throws, it restores `_prev`.
+  A syntax error in the shell itself is uncatchable, which is why the shell stays tiny and rarely changes.
+- **Frozen files**: `Updater.js` and the shell leave `manifest.json`. They change only when you
+  re-run Bootstrap on a phone (rare, and deliberate). This closes the hole where a hostile `main`
+  replaces the verifier.
+- **Slot files** are flat names (`MockTrade_stable.js`), which fit the Updater's current name rule.
+- **Separate data**: the sandbox app writes `mocktrade-sandbox-state.json`, so a format change
+  there can never damage the stable data.
+- **Where the settings live**: `wk.owner` and `wk.channel` are Keychain entries; `wk-installed.json`
+  holds the update bookkeeping.
 
 ## 5. Switching channels (the sandbox button)
 
-1. The **Sandbox** chip appears only when the device has developer mode on (a flag in
-   `wk-channels.json`, set from the app menu). Mama's phone never shows it.
-2. Tap **Sandbox**: it arms. The chip becomes *Open sandbox `e4f5g6h`? [Cancel] [Open]*, showing the
-   `dev` commit it will run. (Widgets cannot show dialogs, so this is the arm-then-confirm pattern
-   already used for Buy and Close all.)
-3. **Open**: the Updater fetches `dev` (pinned by commit SHA), verifies it, installs the sandbox
-   slot, sets `channel: sandbox` and an expiry, and the widget redraws from the sandbox slot.
-4. In sandbox the widget is visibly different: a purple **SANDBOX** ribbon with `dev@e4f5g6h`, a tinted
-   background, and a permanent **Back to stable** button. Returning is instant (pointer flip).
-5. **Auto-return**: sandbox mode expires after 12 hours and returns to stable by itself. If the
-   sandbox app fails to render, the shell returns to stable immediately.
+1. The **Sandbox** chip is drawn only when `wk.owner` is set (owner's phone, from the app menu).
+   Without it the Updater also refuses to read `dev`. Mama's phone has neither.
+2. Tap **Sandbox**: the widget re-renders as *Switch to SANDBOX `1a2b3c4`? [Cancel] [Confirm]*, and
+   Confirm is honoured only within 60 seconds. This is the arm-then-confirm pattern already used for Buy.
+3. **Confirm**: the Updater fetches `dev` at its commit SHA, verifies and stages it, sets
+   `wk.channel = sandbox` with a 12 hour lease, and the widget redraws from `MockTrade_sandbox.js`.
+4. Sandbox is unmistakable (text as well as colour): an orange **SANDBOX · dev 1a2b3c4** capsule, a
+   tinted background, a test-tube symbol, and a permanent **Back to production** button. Production
+   stays calm, with `v1.9.0 · main 86f8e91` in grey. The idea follows TestFlight's explicit beta opt-in.
+5. **Auto-return**: the lease ends after 12 hours; a crash in the sandbox app returns to stable at once.
+6. App menu gets **Use previous version** (restores `_prev`) for the owner.
 
-## 6. Hardening pipeline (what the Updater does)
+## 6. Hardening pipeline
 
 | Step | What it stops |
 | --- | --- |
-| 1. Resolve the branch head to a commit SHA, then fetch every file **at that SHA** | Mixed versions; stale CDN copies of a branch name |
-| 2. Download everything to memory first; syntax-check; all-or-nothing | A half-applied update |
-| 3. Check each file's **SHA-256** against the manifest, refuse on mismatch | Corruption in transit or on disk |
-| 4. Write new immutable files, then flip the slot pointer last | A crash mid-update leaves the old version live |
-| 5. Re-check the active file's hash when loading (hash stored in the pointer) | Local file damage; an edit made outside the Updater |
-| 6. **Soak** for `stable`: adopt a `main` commit only after this device has seen it for 24 hours | A hostile or mistaken push to `main` landing on mama's phone at once. A revert within 24 hours means it is never adopted |
-| 7. Owner phone only: **Update now** button to skip the soak | Needing to wait for your own releases |
+| 1. Read the head SHA, then fetch the manifest **and** the file at that SHA, never by branch name | Mixed versions; raw.githubusercontent branch caching (about 5 minutes, user-reported) |
+| 2. Manifest `{version, files: {name: sha256}}`, generated by a PC script from git blobs | Corruption, stale copies |
+| 3. Check hash, parse-check, write to a stage file, copy stable to `_prev`, then `FileManager.move` over stable | A half-applied update (move atomicity under a mid-write kill is **Unknown**, test U5) |
+| 4. Any failure is a no-op; a hash mismatch just retries next poll | A flaky network or a bad download |
+| 5. **Soak** (mama's stable channel): adopt a `main` head only after this phone has seen it unchanged for 24 hours | A hostile or mistaken push to `main`; a revert inside 24 hours means it is never adopted |
+| 6. Owner's phone: **Update now** skips the soak | Waiting for your own release |
+| 7. Version counter in the manifest; refuse to go backwards | Rollback to an old vulnerable version (idea from TUF) |
 
-What this does **not** stop: a compromised GitHub account whose bad commit survives the soak
-unnoticed, or an attacker who can edit the Scriptable app itself. Both need GitHub 2FA with a passkey
-or hardware key (the `SECURITY.md` checklist) and, for anything touching a real broker, no
-auto-update at all. This is integrity and separation, not a lock.
+Honest limits (from the research):
+- Steps 1 to 4 do **not** stop a hijacked GitHub account: the hashes sit in the same repo. Step 5 only
+  helps if you notice and revert within the window.
+- Signed commits do not help either: GitHub's "Verified" is checked against keys registered on the
+  account, so a hijacker can add their own.
+- The only real defence is a key held **off** GitHub. **Phase 2** adds an Ed25519-signed manifest
+  with the public key pinned inside the frozen Updater and the private key only on your PC. That is
+  a **hard gate before any real-broker code**, and is not needed while the app is a mock. A pure-JS
+  verifier is feasible but Unknown until tested (U1, U2).
+- GitHub unauthenticated API limit is 60 requests per hour (Proven, GitHub docs). Widgets check at
+  most every 6 hours, which is fine; the owner's sandbox polling needs care.
 
 ## 7. What mama sees
 
-Nothing changes: the same widget, new versions arriving about a day after they are promoted, no
-questions asked. No sandbox button, no approval prompts. If something fails she still sees the last
-good version.
+Nothing changes. Same widget, new versions arriving about a day after you promote them, no
+questions. No sandbox button, no approval prompts. If an update fails she keeps the last good one.
 
 ## 8. Options considered (ROTI)
 
-| Option | Time | Safety for mama | Friction | Reversible | Verdict |
-| --- | --- | --- | --- | --- | --- |
-| **A. Lite**: one slot; channel = which branch the Updater reads; button flips and re-downloads | about 2 h | Weak: a bad sandbox build can blank the widget and she cannot fix it | Low | Yes | Fallback if B proves too heavy |
-| **B. Slots and shell** (this proposal) | about 6 h | Strong: automatic fallback, isolated data, instant switch | Low | Yes | **Recommended** |
-| **C. Two widgets**: `MockTrade` and `MockTrade-Sandbox` scripts, installed side by side | about 1 h | Strong (nothing shared) | Owner places a second widget; no single-widget switch | Yes | Not what was asked, but a quick interim |
-| Do nothing | 0 | A bad push reaches mama directly | None | n/a | Rejected |
+**Goal A, integrity**
 
-Cheapest discriminating test before choosing B: Test T1 below (can the shell load a versioned
-file by name, and does a failure inside it get caught?). Ten minutes on the phone.
+| Option | Time | Security value | Mama friction | Verdict |
+| --- | --- | --- | --- | --- |
+| A1 Do nothing | 0 | None | None | Rejected |
+| **A2** Hashes, stage, parse-check, switch last, frozen verifier | about 3 h | Corruption, stale CDN, half-apply (not a hijack) | None | **Do now** |
+| **A3** A2 plus the 24 hour first-seen soak | +1 h | A window to notice and revert a hostile commit | None | **Do now** |
+| A4 A3 plus Ed25519 signed manifest, key off GitHub | about 1 day | Stops an account-only hijack | None | **Hard gate before real-broker code** |
+| A5 Owner approves each update on mama's phone | Low | n/a | Impossible for her | Rejected |
 
-## 9. Tests to run on a real phone before building (all Unknown today)
+**Goal B, channels**
 
-- **T1** A two-file script pair: the shell loads `importModule("Probe.app.abc1234.js")` inside try/catch.
-  Does it load, and does a thrown error in the app file get caught by the shell?
-- **T2** Does a widget button tap run the shell in under a few seconds with a 100 KB app file?
-- **T3** Does `Request` fetch a GitHub commit and 5 files inside a widget run, within the time limit?
-- **T4** Is a pure-JS SHA-256 of a 100 KB file fast enough per widget refresh (target under 100 ms)?
-- **T5** (iOS 18 lock) With Scriptable set to "Require Face ID", do widget buttons still run?
+| Option | Time | Safety for mama | Verdict |
+| --- | --- | --- | --- |
+| B1 One slot; channel = which branch is read | about 1.5 h | Weak: sandbox overwrites production, no fallback | Rejected |
+| **B2** Frozen shell, one file per channel, auto-fallback | about 4 h | Strong | **Recommended** |
+| B3 Two separate widgets, sandbox script absent on mama's phone | about 2 h | Strongest isolation, but no single-widget switch | Fallback if B2's tests fail |
+| B4 Reset: delete the slot files and re-run Bootstrap | 5 min | n/a | The recovery path for everything |
 
-## 10. Implementation plan (after approval; all on this branch until you test it)
+## 9. Pre-mortem
 
-1. `Sha256.js` (about 40 lines) and unit tests in the mock harness.
-2. Updater v2: channel/slot model, manifest with hashes, all-or-nothing, pointer flip, soak,
-   migration from today's flat install. Keep reading today's manifest so existing phones update cleanly.
-3. Shell `MockTrade.js`; app code renamed `MockTrade.app.js`; separate state files per slot.
-4. Sandbox UI: developer-mode flag, Sandbox chip (arm and confirm), ribbon, Back to stable, expiry.
-5. `tools/release.ps1`: `dev` to `main` fast-forward, tag, hash manifest. Create `dev` and its ruleset.
-6. Test: harness for every path (switch, fallback, rollback, interrupted update, soak, tampered file),
-   then the phone tests. Publish to `dev` first and test on the owner's phone; promote to `main` only after.
+| Failure | What stops it | Residual risk |
+| --- | --- | --- |
+| Mama taps Sandbox | The chip is not drawn without `wk.owner`; the Updater refuses `dev` | Only if an owner script is run on her phone |
+| Sandbox throws or blanks | try/catch, auto-revert, banner, bad-commit list | A syntax error in the shell itself |
+| Offline or stale raw file | Failures are no-ops; fetch by SHA | None for mama |
+| Half-applied update | Single file, stage then move, `_prev` kept | `move` atomicity Unknown (U5) |
+| Hostile commit on `main` | 24 h soak window; Phase 2 signature | Phase 1 stops nothing if you do not notice |
+| Hostile commit on `dev` | Only the owner's phone reads it; mock only | No isolation in Scriptable |
+| Owner phone lost in sandbox | 12 h lease; a mock holds no secrets | A future broker token would sit in plain Keychain |
 
-## 11. Decisions needed from the owner
+## 10. Tests to run on a real phone before building (about 10 minutes each, all Unknown today)
 
-1. Soak length for `main` (proposed 24 hours; shorter means less protection).
-2. Sandbox auto-return (proposed 12 hours).
-3. Option B (recommended) or A (faster, weaker).
-4. Create `dev` on GitHub with the same owner-only ruleset. This changes your GitHub settings, so it
-   will not be done without a yes.
+- **U1** `typeof crypto` and `crypto.subtle` in Scriptable's JS context.
+- **U2** Pure-JS SHA-256 of "abc" matches the known vector and runs inside a widget in time.
+- **U3** `importModule` of a file with a syntax error: is the error catchable by the shell?
+- **U4** Does an exported async `main()` work in widget runs, including a button tap?
+- **U5** Does `FileManager.move` over an existing file survive a mid-write kill (rough check: rapid repeat runs)?
+- **U6** Is Keychain device-only, or does it sync through iCloud Keychain? (Decides whether the owner flag could reach mama's phone.)
+- **U7** With the folder in iCloud and a stale local copy, which does `importModule` pick? (Docs say iCloud first.)
+- **U8** Is a 60 second `refreshAfterDate` honoured (affects the Confirm feel)?
+- **U9** Does the API ever lag a fresh push, or a fresh SHA 404 on raw?
+- **U10** With Scriptable set to "Require Face ID" (iOS 18), do widget buttons still run?
+
+## 11. Implementation plan (after approval; all on this branch until you test it)
+
+1. **Phase 0, probes (about 1 h on your phone):** a small `Probe.js` for U1 to U9, so the design
+   is confirmed before code depends on it. If U3 or U4 fail, fall back to B3.
+2. `Sha256.js` (inlined into the Updater) with test vectors in the mock harness; `.gitattributes`
+   (`* text eol=lf`); `tools/release.ps1` that builds the manifest from git blobs.
+3. Updater v2 (frozen): channels, stage and move, `_prev`, soak, version counter, bad-commit list,
+   refuse `dev` without `wk.owner`. Keep reading today's manifest so existing phones migrate cleanly.
+4. Shell `MockTrade.js`; the current app becomes `MockTrade_stable.js` (renamed in the manifest);
+   state file split for the sandbox.
+5. Sandbox UI: owner flag in the app menu, Sandbox chip with arm and confirm, orange capsule,
+   Back to production, 12 hour lease, Use previous version.
+6. Harness tests for every path: switch, fallback, rollback, interrupted update, soak, tampered file,
+   mama's phone without the flag, migration from the flat install.
+7. Create `dev` and its ruleset (needs your yes), push to `dev`, test on your phone, then promote.
+8. Migration order for the phones, because the Updater and shell are frozen: **you** update first
+   and confirm; then mama's phone gets one Bootstrap run, done together in person or on a call.
+
+## 12. Decisions needed from the owner
+
+1. Build **B2 with A2 and A3** now, and leave A4 (signing) until real-broker code? (recommended)
+2. Soak 24 hours and sandbox lease 12 hours as proposed?
+3. Run **Phase 0 probes** on your phone first (about 1 hour)? (recommended; it can reverse B2 cheaply)
+4. Create `dev` on GitHub with the same owner-only ruleset (changes your GitHub settings)?
+5. Mama's phone needs one Bootstrap re-run once the frozen Updater exists. OK to do that together?
