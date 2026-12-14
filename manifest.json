@@ -1,4 +1,4 @@
 {
   "files": ["WidgetKit.js", "WidgetBuilder.js"],
-  "apps": { "MockTrade": "MockTrade_app.js" }
+  "apps": { "MockTrade": "MockTrade_app.js", "Journal": "Journal.js" }
 }

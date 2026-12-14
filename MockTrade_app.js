@@ -6,7 +6,8 @@
 // positions and failures exist only in a small file on this device (mocktrade-state.json).
 // This file has no network code. Updates and the production/sandbox switch are done by the launcher
 // (MockTrade.js) and Updater.js; this file only reads the result from the context it is given. It never
-// contacts a broker.
+// contacts a broker. Trades are copied to the Google Sheet journal by Journal_<channel>.js (the only other
+// network code; it talks to the journal web app and nothing else). Without that file the app works as before.
 //
 // Contracts are listed automatically: choose RELIANCE and you get the next three monthly contracts
 // (e.g. DEC, JAN, FEB) named the way Kite names them (RELIANCE26DECFUT).
@@ -22,13 +23,13 @@ const STORES = { stable: "mocktrade-state.json", sandbox: "mocktrade-sandbox-sta
 const store = () => STORES[CTX.channel] || STORES.stable
 const isSandbox = () => CTX.channel === "sandbox"
 const STATE_VERSION = 2 // saved-data format; bump to discard older saved data
-const APP_VERSION = "1.9.0" // shown bottom right of the widget
+const APP_VERSION = "1.10.0" // shown bottom right of the widget
 const LOTS = [1, 2, 3, 5, 10]
 const PRODUCTS = ["MIS", "NRML"] // CNC is for cash equity, not futures
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
 const FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-const JOURNAL_NOTE = "ⓘ Journal sync is a placeholder: not connected, nothing was sent"
+const MOCK_MODE = true // every order here is simulated; the journal API refuses mock data unless it is a practice (test) journal
 const BANNER = "MOCK MODE — nothing is sent to Zerodha"
 
 // ex: "NFO" (Kite's code for NSE futures & options, shown as "NSE") or "MCX" · base: fictional spot price · lot: units per lot · tick: price step
@@ -163,6 +164,22 @@ function save(s) {
 }
 const current = s => series(s.symbol)[s.monthIdx]
 
+// ---------- journal (Journal_<channel>.js; optional) ----------
+
+function journalModule() { try { return importModule("Journal_" + CTX.channel) } catch (e) { return null } }
+// Local only, no network: queue the trades that opened or closed since last time. Safe in a widget.
+function journalIngest(s) { try { const J = journalModule(); if (J) J.ingest(CTX.channel, s.orders) } catch (e) { /* the journal must never break trading */ } }
+function journalLine() {
+  const J = journalModule()
+  if (!J) return "ⓘ Journal is not installed on this phone"
+  try { return J.statusLine(CTX.channel) } catch (e) { return "ⓘ Journal unavailable" }
+}
+// In the app: ask for notes on new trades, then send. Failures are silent; the queue keeps everything.
+async function journalAfter(s) {
+  journalIngest(s)
+  try { const J = journalModule(); if (J) await J.afterOrder(CTX.channel, { mock: MOCK_MODE }) } catch (e) { /* never block the app */ }
+}
+
 // ---------- mock order engine (Kite-shaped requests and responses) ----------
 
 function crosses(o, price) {
@@ -281,7 +298,7 @@ function applyAction(s, id) {
   else if (id === "watchlist") { s.view = "watchlist"; s.pending = null }
   else if (id === "star") s.watch = s.watch.includes(s.symbol) ? s.watch.filter(n => n !== s.symbol) : [...s.watch, s.symbol]
   else if (id.startsWith("pick:") && INSTRUMENTS[id.slice(5)]) { s.symbol = id.slice(5); s.view = "trade"; s.pending = null }
-  else if (id === "journal") s.last = JOURNAL_NOTE
+  else if (id === "journal") s.last = journalLine()
   else if (id === "closeall") s.pending = openPositions(s).length ? { all: true } : null
   else if (id === "confirmall" && s.pending && s.pending.all) { s.last = closeAll(s); s.pending = null }
   else if (id === "confirm" && s.pending && s.pending.side) {
@@ -845,6 +862,8 @@ async function newOrder(s) {
   const r = placeOrder(s, req)
   s.last = r.summary
   await note(r.summary, `HTTP ${r.http || "no response"}\n${r.body ? JSON.stringify(r.body, null, 2) : "(request timed out)"}`)
+  save(s) // the journal reads the saved orders; keep them safe before it asks for a note
+  await journalAfter(s)
 }
 
 function calendarText() {
@@ -902,9 +921,12 @@ async function runApp(query) {
   if (query.watchlist) { await watchlistEditor(s); save(s); return } // opened from the widget Watchlist "Edit" link
   while (true) {
     const c = current(s)
+    journalIngest(s)
+    let jp = null
+    try { const J = journalModule(); jp = J ? J.pending(CTX.channel) : null } catch (e) { /* menu still works */ }
     const i = await sheet("Mock futures trading", [
       "New order…", "Order book", "Positions", "Watchlist…", "Cancel an open order", "Contracts & expiries",
-      "Sync trading journal (placeholder)", `Simulate failure: ${FAILURES[s.simulate]}`, "Reset mock data",
+      `Trading journal…${jp && jp.need ? ` (${jp.need} need a note)` : ""}`, `Simulate failure: ${FAILURES[s.simulate]}`, "Reset mock data",
       ...(CTX.owner ? [isSandbox() ? "Back to production" : "Switch to sandbox…", "Use previous version"] : []),
     ], `${BANNER}\n${c.sym}  ₹${money(futPrice(s.symbol, c.expiry))}\nVersion ${APP_VERSION}${CTX.sha ? " · " + (isSandbox() ? "SANDBOX dev " : "production ") + CTX.sha : ""}`)
     if (i < 0) break
@@ -914,7 +936,11 @@ async function runApp(query) {
     else if (i === 3) await watchlistEditor(s)
     else if (i === 4) await cancelOpen(s)
     else if (i === 5) await note("Contracts & expiries", calendarText() + "\n\nLot sizes and most expiry days are illustrative.")
-    else if (i === 6) await note("Trading journal sync", "Placeholder only. This is where the Google Sheets journal sync will go. It is not connected, and nothing is sent anywhere.")
+    else if (i === 6) {
+      save(s); journalIngest(s) // pick up trades the widget or a resting limit order made since the app was last open
+      const J = journalModule()
+      if (J) await J.menu(CTX.channel, { mock: MOCK_MODE }); else await note("Trading journal", "Journal_" + CTX.channel + ".js is not installed on this phone. Run Bootstrap or the widget's Update button.")
+    }
     else if (i === 7) {
       const keys = Object.keys(FAILURES)
       const j = await sheet("Fail the NEXT order with…", keys.map(k => FAILURES[k]), "Applies once, then switches itself off.")
@@ -942,6 +968,7 @@ module.exports = {
     if (args.widgetAction || config.runsInWidget) {
       const s = load()
       if (args.widgetAction) { if (args.widgetAction.id === "update") await runUpdate(s); else applyAction(s, args.widgetAction.id) }
+      journalIngest(s) // local only: queues trades made by this tap; the app sends them
       save(s)
       return render(s, config.widgetFamily || "medium")
     }
