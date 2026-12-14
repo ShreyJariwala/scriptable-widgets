@@ -23,9 +23,9 @@ function folder() {
   return FileManager.local()
 }
 
-async function getText(url, headers) {
+async function getText(url, headers, timeout = 8) {
   const r = new Request(url)
-  r.timeoutInterval = 8
+  r.timeoutInterval = timeout
   if (headers) r.headers = headers
   const body = await r.loadString()
   const code = r.response && r.response.statusCode
@@ -58,25 +58,34 @@ async function update(opts = {}) {
   let state = {}
   try { state = JSON.parse((await readIfExists(fm, statePath)) || "{}") } catch (e) { /* start fresh */ }
 
+  // Background callers (widgets) pass minHours so they don't hit the network on every refresh.
+  const age = state.checkedAt ? Date.now() - Date.parse(state.checkedAt) : Infinity
+  if (!opts.force && opts.minHours && age < opts.minHours * 3600000) {
+    return { updated: false, changed: [], skipped: true }
+  }
+  const timeout = opts.timeout || 8
+  // Record the attempt up front so an offline device doesn't retry (and wait on timeouts) at every refresh.
+  const stamp = () => fm.writeString(statePath, JSON.stringify({ ...state, checkedAt: new Date().toISOString() }))
+
   try {
+    stamp()
     const sha = (await getText(
       `https://api.github.com/repos/${REPO}/commits/${BRANCH}`,
-      { ...UA, Accept: "application/vnd.github.sha" }
+      { ...UA, Accept: "application/vnd.github.sha" }, timeout
     )).trim()
     if (!/^[0-9a-f]{40}$/.test(sha)) throw new Error("Unexpected answer from GitHub")
 
     const base = `https://raw.githubusercontent.com/${REPO}/${sha}/`
-    const manifest = JSON.parse(await getText(base + "manifest.json"))
+    const manifest = JSON.parse(await getText(base + "manifest.json", undefined, timeout))
     const files = (manifest.files || []).filter(validName)
     if (files.length === 0) throw new Error("manifest.json lists no valid files")
 
     const missing = files.some(f => !fm.fileExists(fm.joinPath(dir, f)))
     if (!opts.force && state.sha === sha && !missing) return { updated: false, sha, changed: [] }
-
     // Download and validate everything first, so a bad commit can't leave you half-updated.
     const fetched = {}
     for (const f of files) {
-      const src = await getText(base + encodeURIComponent(f))
+      const src = await getText(base + encodeURIComponent(f), undefined, timeout)
       if (!parses(src)) throw new Error(`${f} failed the syntax check; nothing was changed`)
       fetched[f] = src
     }
@@ -90,7 +99,7 @@ async function update(opts = {}) {
       fm.writeString(p, fetched[f])
       changed.push(f)
     }
-    fm.writeString(statePath, JSON.stringify({ sha, updatedAt: new Date().toISOString(), files }))
+    fm.writeString(statePath, JSON.stringify({ sha, updatedAt: new Date().toISOString(), checkedAt: new Date().toISOString(), files }))
     return { updated: changed.length > 0, sha, changed }
   } catch (e) {
     return { updated: false, changed: [], error: String((e && e.message) || e) }

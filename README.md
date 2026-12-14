@@ -16,10 +16,11 @@ Widget scripts for Scriptable (iPhone + iPad) that update themselves from this r
 2. Run `WidgetBuilder`, design a widget, and save it. Add a Scriptable widget and pick the saved script.
 
 ## How auto-update works
-- Running `WidgetBuilder` (or any generated widget script, when run inside the Scriptable app) checks the latest commit on `main`.
+- Running `WidgetBuilder` or any generated widget script checks the latest commit on `main`: every time you run it in the Scriptable app, and at most once every 6 hours when a widget refreshes on its own (5 second network timeout, and a failed or offline attempt also waits 6 hours).
+- Scripts you saved with an earlier version of the builder only check when run in the app. Re-save them from `WidgetBuilder` to get the background check.
 - If it changed, it downloads every file in `manifest.json` at that exact commit, syntax-checks all of them, and only then replaces your local copies. The old version of each changed file is kept as `<name>.js.bak`.
 - Offline or a GitHub error: it skips quietly and your existing scripts keep working.
-- Widgets never update during their own background refresh, only when you run a script in the app.
+- New code takes effect on the next run or refresh after it is downloaded, never mid-render.
 - If `WidgetBuilder.js` itself was updated, it asks you to run it again.
 
 ## Publishing a change (from the PC)
