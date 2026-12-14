@@ -128,7 +128,10 @@ function parses(src) {
 async function readIfExists(e, name) {
   const p = e.at(name)
   if (!e.fm.fileExists(p)) return null
-  if (typeof e.fm.isFileStoredIniCloud === "function" && e.fm.isFileStoredIniCloud(p)) await e.fm.downloadFileFromiCloud(p)
+  // Every file in the iCloud folder counts as "stored in iCloud", so only wait for a download when it is really missing
+  // locally. Waiting every time made each widget tap slower (v1 did this on every tap).
+  const f = e.fm
+  if (typeof f.isFileStoredIniCloud === "function" && f.isFileStoredIniCloud(p) && !(typeof f.isFileDownloaded === "function" && f.isFileDownloaded(p))) await f.downloadFileFromiCloud(p)
   return e.fm.readString(p)
 }
 const exists = (e, name) => e.fm.fileExists(e.at(name))
