@@ -16,12 +16,13 @@
 
 const STORE = "mocktrade-state.json"
 const STATE_VERSION = 2 // saved-data format; bump to discard older saved data
-const APP_VERSION = "1.5.0" // shown bottom right of the widget
+const APP_VERSION = "1.6.0" // shown bottom right of the widget
 const LOTS = [1, 2, 3, 5, 10]
 const PRODUCTS = ["MIS", "NRML"] // CNC is for cash equity, not futures
 const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"]
 const FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]
 const DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
+const JOURNAL_NOTE = "ⓘ Journal sync is a placeholder: not connected, nothing was sent"
 const BANNER = "MOCK MODE — nothing is sent to Zerodha"
 
 // ex: "NFO" (Kite's code for NSE futures & options, shown as "NSE") or "MCX" · base: fictional spot price · lot: units per lot · tick: price step
@@ -135,7 +136,7 @@ const money = n => Number(n).toLocaleString("en-IN", { minimumFractionDigits: 2,
 // ---------- state ----------
 
 function fresh() {
-  return { v: STATE_VERSION, symbol: "RELIANCE", monthIdx: 0, lotsIdx: 0, product: "NRML", orders: [], seq: 0, pending: null, simulate: null, last: null }
+  return { v: STATE_VERSION, symbol: "RELIANCE", monthIdx: 0, lotsIdx: 0, view: "trade", product: "NRML", orders: [], seq: 0, pending: null, simulate: null, last: null }
 }
 function load() {
   const fm = FileManager.local(), p = fm.joinPath(fm.documentsDirectory(), STORE)
@@ -263,6 +264,9 @@ function applyAction(s, id) {
   else if (id === "lot-") { s.lotsIdx = Math.max(0, s.lotsIdx - 1); s.pending = null }
   else if (id === "buy" || id === "sell") s.pending = { side: id.toUpperCase() }
   else if (id === "cancel") s.pending = null
+  else if (id === "positions") { s.view = "positions"; s.pending = null }
+  else if (id === "trade") { s.view = "trade"; s.pending = null }
+  else if (id === "journal") s.last = JOURNAL_NOTE
   else if (id === "closeall") s.pending = openPositions(s).length ? { all: true } : null
   else if (id === "confirmall" && s.pending && s.pending.all) { s.last = closeAll(s); s.pending = null }
   else if (id === "confirm" && s.pending && s.pending.side) {
@@ -339,7 +343,7 @@ function render(s, family) {
   const canAct = typeof w.addButton === "function" // iOS / iPadOS 17+: interactive widgets
 
   // ---- building blocks ----
-  const t = (parent, text, font, color) => { const x = parent.addText(String(text)); x.font = font; x.textColor = color; x.lineLimit = 1; x.minimumScaleFactor = 0.6; return x }
+  const t = (parent, text, font, color, right) => { const x = parent.addText(String(text)); x.font = font; x.textColor = color; x.lineLimit = 1; x.minimumScaleFactor = 0.6; if (right) x.rightAlignText(); return x }
   const row = parent => { const r = parent.addStack(); r.centerAlignContent(); return r }
   const icon = (parent, name, size, color) => {
     const sym = SFSymbol.named(name)
@@ -433,6 +437,112 @@ function render(s, family) {
     icon(u, "arrow.triangle.2.circlepath", 11, UI.blue); u.addSpacer(4); t(u, "Update", Font.mediumSystemFont(11), UI.blue)
   }
 
+  const journalChip = parent => {
+    const j = control(parent, "journal", "Sync trading journal to Google Sheets (placeholder)")
+    icon(j, "tablecells", 11, UI.blue); j.addSpacer(4); t(j, "Journal", Font.mediumSystemFont(11), UI.blue)
+  }
+  const positionsPill = (parent, h) => {
+    const k = control(parent, "positions", "View positions")
+    k.size = new Size(0, h); k.cornerRadius = h / 2; k.backgroundColor = UI.fill; k.setPadding(0, 10, 0, 10)
+    icon(k, "list.bullet", 11, UI.blue); k.addSpacer(4)
+    t(k, open.length ? `Positions (${open.length})` : "Positions", Font.semiboldSystemFont(12), UI.blue)
+  }
+  const backPill = (parent, h) => {
+    const k = control(parent, "trade", "Back to the order ticket")
+    k.size = new Size(0, h); k.cornerRadius = h / 2; k.backgroundColor = UI.fill; k.setPadding(0, 10, 0, 10)
+    icon(k, "chevron.left", 11, UI.blue); k.addSpacer(4); t(k, "Trade", Font.semiboldSystemFont(12), UI.blue)
+  }
+  const signed = v => `${v >= 0 ? "+" : "−"}₹${money(Math.abs(v))}`
+  const pnlColor = v => v >= 0 ? UI.green : UI.red
+  const short = sym => sym.replace(/FUT$/, "")
+  const lines = p => `${p.qty > 0 ? "Long" : "Short"} ${Math.abs(p.qty).toLocaleString("en-IN")}`
+  const totals = (() => {
+    const all = positions(s)
+    return { unreal: open.reduce((a, p) => a + p.unrealised, 0), real: all.reduce((a, p) => a + p.realised, 0) }
+  })()
+
+  // ---- positions view (shared by every size; opened from the Positions button) ----
+  const positionsView = () => {
+    const big = tall
+    const maxRows = big ? 4 : small ? 2 : 3
+    const shown = open.length > maxRows ? maxRows - 1 : open.length
+    const more = open.length - shown
+    const top = row(w)
+    if (!small) { badge(top); top.addSpacer(8); t(top, "Positions", Font.boldSystemFont(big ? 20 : 16), UI.label) }
+    else badge(top)
+    top.addSpacer(null)
+    if (small) circle(top, "chevron.left", "trade", "Back to the order ticket", 22)
+    else {
+      backPill(top, big ? 26 : 24)
+      if (!big) {
+        top.addSpacer(6); circle(top, "tablecells", "journal", "Sync trading journal to Google Sheets (placeholder)", 24)
+        top.addSpacer(6); circle(top, "arrow.triangle.2.circlepath", "update", "Run Bootstrap: update the scripts from GitHub", 24)
+      }
+    }
+    w.addSpacer(big ? 8 : 6)
+
+    if (small) {
+      t(w, "Open P&L", Font.systemFont(10), UI.secondary)
+      t(w, signed(totals.unreal), Font.semiboldSystemFont(20), pnlColor(totals.unreal))
+      w.addSpacer(4)
+    } else if (big) {
+      const sum = w.addStack(); sum.backgroundColor = UI.card; sum.cornerRadius = 12; sum.setPadding(10, 12, 10, 12)
+      const col = (label, value, color) => {
+        const v = sum.addStack(); v.layoutVertically()
+        t(v, label, Font.systemFont(10), UI.secondary); t(v, value, Font.semiboldSystemFont(16), color)
+      }
+      col("Open P&L", signed(totals.unreal), pnlColor(totals.unreal)); sum.addSpacer(null)
+      col("Realised", signed(totals.real), pnlColor(totals.real)); sum.addSpacer(null)
+      col("Open", String(open.length), UI.label)
+      w.addSpacer(8)
+    }
+
+    if (!open.length) {
+      w.addSpacer(null)
+      const e = row(w); e.addSpacer(null); icon(e, "tray", big ? 28 : 18, UI.tertiary); e.addSpacer(null)
+      w.addSpacer(4)
+      const m = row(w); m.addSpacer(null); t(m, "No open positions", Font.semiboldSystemFont(big ? 15 : 12), UI.secondary); m.addSpacer(null)
+      if (!small) { const h = row(w); h.addSpacer(null); t(h, "Place a mock order from the Trade view", Font.systemFont(11), UI.tertiary); h.addSpacer(null) }
+      w.addSpacer(null)
+    } else {
+      const card = w.addStack(); card.layoutVertically(); card.backgroundColor = UI.card; card.cornerRadius = big ? 12 : 10
+      open.slice(0, shown).forEach((p, i) => {
+        const r = card.addStack(); r.centerAlignContent(); r.setPadding(big ? 7 : small ? 4 : 5, big ? 12 : 9, big ? 7 : small ? 4 : 5, big ? 12 : 9)
+        if (big) {
+          const l = r.addStack(); l.layoutVertically()
+          t(l, short(p.symbol), Font.semiboldSystemFont(14), UI.label)
+          t(l, `${lines(p)} · ${p.product} · avg ${money(p.avg)}`, Font.systemFont(10), UI.secondary)
+          r.addSpacer(null)
+          const rt = r.addStack(); rt.layoutVertically()
+          t(rt, signed(p.unrealised), Font.semiboldSystemFont(14), pnlColor(p.unrealised), true)
+          t(rt, `LTP ₹${money(ltpOf(p.symbol))}`, Font.systemFont(10), UI.secondary, true)
+        } else {
+          t(r, short(p.symbol), Font.semiboldSystemFont(small ? 11 : 12), UI.label); r.addSpacer(null)
+          if (!small) { t(r, lines(p), Font.systemFont(11), UI.secondary); r.addSpacer(8) }
+          t(r, signed(p.unrealised), Font.semiboldSystemFont(small ? 11 : 12), pnlColor(p.unrealised))
+        }
+        if (i < shown - 1 || more > 0) {
+          const dv = card.addStack(); dv.setPadding(0, big ? 12 : 9, 0, 0)
+          const line = dv.addStack(); line.size = new Size(0, 0.5); line.backgroundColor = UI.separator; line.addSpacer(null)
+        }
+      })
+      if (more > 0) {
+        const r = card.addStack(); r.setPadding(4, big ? 12 : 9, 4, big ? 12 : 9)
+        t(r, `+${more} more · open the app to see all`, Font.systemFont(10), UI.secondary)
+      }
+      if (big) { w.addSpacer(8); closeRow(w) }
+    }
+    w.addSpacer(null)
+    if (!small) t(w, statusText, Font.systemFont(big ? 11 : 10), statusColor)
+    if (big) w.addSpacer(4)
+    const foot = row(w)
+    if (big) { updateChip(foot); foot.addSpacer(10); journalChip(foot) }
+    if (small) t(foot, statusText, Font.systemFont(9), statusColor)
+    foot.addSpacer(null)
+    t(foot, small ? `v${APP_VERSION}` : version, Font.systemFont(small ? 9 : 10), UI.version)
+    return w
+  }
+
   // ---- iOS 16 and older: no interactive controls ----
   if (!canAct) {
     const top = row(w); badge(top); top.addSpacer(null)
@@ -446,12 +556,15 @@ function render(s, family) {
     return w
   }
 
+  if (s.view === "positions") return positionsView()
+
   // ---- large / extra large: contracts as a grouped list ----
   if (tall) {
     const top = row(w)
     badge(top); top.addSpacer(8)
     exchangeSegment(top, 26, 112)
     top.addSpacer(null)
+    positionsPill(top, 26)
     w.addSpacer(8)
     const sym = row(w)
     circle(sym, "chevron.left", "prev", "Previous symbol", 28); sym.addSpacer(8)
@@ -493,7 +606,7 @@ function render(s, family) {
     t(w, statusText, Font.systemFont(11), statusColor)
     w.addSpacer(4)
     const foot = row(w)
-    updateChip(foot)
+    updateChip(foot); foot.addSpacer(10); journalChip(foot)
     foot.addSpacer(null)
     t(foot, version, Font.systemFont(10), UI.version)
     return w
@@ -501,7 +614,7 @@ function render(s, family) {
 
   // ---- small ----
   if (small) {
-    const top = row(w); badge(top); top.addSpacer(null); t(top, exLabel(inst.ex), Font.semiboldSystemFont(10), UI.secondary)
+    const top = row(w); badge(top); top.addSpacer(null); t(top, exLabel(inst.ex), Font.semiboldSystemFont(10), UI.secondary); top.addSpacer(6); circle(top, "list.bullet", "positions", "View positions", 20)
     w.addSpacer(4)
     const sym = row(w)
     circle(sym, "chevron.left", "prev", "Previous symbol", 22); sym.addSpacer(null)
@@ -525,6 +638,8 @@ function render(s, family) {
   badge(top); top.addSpacer(8)
   exchangeSegment(top, 24, 100)
   top.addSpacer(null)
+  circle(top, "list.bullet", "positions", "View positions", 24); top.addSpacer(6)
+  circle(top, "tablecells", "journal", "Sync trading journal to Google Sheets (placeholder)", 24); top.addSpacer(6)
   circle(top, "arrow.triangle.2.circlepath", "update", "Run Bootstrap: update the scripts from GitHub", 24)
   w.addSpacer(8)
   const cols = w.addStack()
@@ -658,7 +773,7 @@ async function runApp() {
     const c = current(s)
     const i = await sheet("Mock futures trading", [
       "New order…", "Order book", "Positions", "Cancel an open order", "Contracts & expiries",
-      `Simulate failure: ${FAILURES[s.simulate]}`, "Reset mock data",
+      "Sync trading journal (placeholder)", `Simulate failure: ${FAILURES[s.simulate]}`, "Reset mock data",
     ], `${BANNER}\n${c.sym}  ₹${money(futPrice(s.symbol, c.expiry))}\nVersion ${APP_VERSION}`)
     if (i < 0) break
     if (i === 0) await newOrder(s)
@@ -666,11 +781,12 @@ async function runApp() {
     else if (i === 2) await note("Positions", positionsText(s))
     else if (i === 3) await cancelOpen(s)
     else if (i === 4) await note("Contracts & expiries", calendarText() + "\n\nLot sizes and most expiry days are illustrative.")
-    else if (i === 5) {
+    else if (i === 5) await note("Trading journal sync", "Placeholder only. This is where the Google Sheets journal sync will go. It is not connected, and nothing is sent anywhere.")
+    else if (i === 6) {
       const keys = Object.keys(FAILURES)
       const j = await sheet("Fail the NEXT order with…", keys.map(k => FAILURES[k]), "Applies once, then switches itself off.")
       if (j >= 0) s.simulate = keys[j] === "null" ? null : keys[j]
-    } else if (i === 6) {
+    } else if (i === 7) {
       const a = new Alert()
       a.title = "Reset mock data?"; a.message = "Clears all mock orders and positions on this device."
       a.addDestructiveAction("Reset"); a.addCancelAction("Cancel")
