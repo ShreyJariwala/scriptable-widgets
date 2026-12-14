@@ -287,13 +287,15 @@ function render(s, family) {
     t(parent, small ? `exp ${c.expiry.getDate()} ${MONTHS[c.expiry.getMonth()]} · lot ${inst.lot}` : `Lot ${inst.lot} · expires ${fmtDate(c.expiry)} (${daysLeft(c.expiry)}d)`, Font.systemFont(10), muted)
   }
 
-  const controls = parent => {
-    const mrow = row(parent)
-    ser.forEach((m, i) => {
-      if (i) mrow.addSpacer(6)
-      mrow.addButton(`${i === s.monthIdx ? "●" : ""}${MONTHS[m.m]}`, { id: `m${i}` })
-    })
-    parent.addSpacer(4)
+  const controls = (parent, withMonths = true) => {
+    if (withMonths) {
+      const mrow = row(parent)
+      ser.forEach((m, i) => {
+        if (i) mrow.addSpacer(6)
+        mrow.addButton(`${i === s.monthIdx ? "●" : ""}${MONTHS[m.m]}`, { id: `m${i}` })
+      })
+      parent.addSpacer(4)
+    }
     if (!small) {
       const q = row(parent)
       q.addButton("−", { id: "lot-" })
@@ -322,6 +324,49 @@ function render(s, family) {
     t(w, "Buttons need iOS 17+. Tap to open the ticket.", Font.systemFont(11), muted)
     return w
   }
+  if (family === "large" || family === "extraLarge" || family === "extraLargePortrait") {
+    // Tall widgets: the three contracts are rows you tap, each with its own price and expiry.
+    const head = row(w)
+    t(head, "MOCK", Font.heavySystemFont(10), warn)
+    head.addSpacer(6)
+    t(head, exLabel(inst.ex), Font.semiboldSystemFont(10), muted)
+    head.addSpacer(null)
+    head.addButton(inst.ex === "NFO" ? "→ MCX" : "→ NSE", { id: "xchg" })
+    w.addSpacer(4)
+    const symRow = row(w)
+    symRow.addButton("◀", { id: "prev" })
+    symRow.addSpacer(6)
+    t(symRow, s.symbol, Font.boldRoundedSystemFont(22), fg)
+    symRow.addSpacer(6)
+    symRow.addButton("▶", { id: "next" })
+    symRow.addSpacer(null)
+    t(symRow, `${pct >= 0 ? "+" : ""}${pct.toFixed(2)}%`, Font.mediumSystemFont(12), new Color(pct >= 0 ? "#4ADE80" : "#F87171"))
+    t(w, `${c.sym} · lot ${inst.lot} · tick ${inst.tick}`, Font.systemFont(11), muted)
+    w.addSpacer(6)
+    ser.forEach((m, i) => {
+      const on = i === s.monthIdx
+      const r = row(w)
+      r.backgroundColor = new Color("#38BDF8", on ? 0.22 : 0.07)
+      r.cornerRadius = 8
+      r.setPadding(7, 10, 7, 10)
+      const label = `${on ? "●" : "○"} ${MONTHS[m.m]} ${m.y}`
+      if (typeof r.setAction === "function") { // the whole row is the tap target
+        r.setAction(`Select ${MONTHS[m.m]} ${m.y} contract`, { id: `m${i}` })
+        t(r, label, on ? Font.boldSystemFont(14) : Font.mediumSystemFont(14), on ? fg : muted)
+      } else r.addButton(label, { id: `m${i}` })
+      r.addSpacer(8)
+      t(r, `${fmtDate(m.expiry)} · ${daysLeft(m.expiry)}d`, Font.systemFont(11), muted)
+      r.addSpacer(null)
+      t(r, `₹${money(futPrice(s.symbol, m.expiry))}`, Font.boldRoundedSystemFont(15), fg)
+      if (i < ser.length - 1) w.addSpacer(4)
+    })
+    w.addSpacer(8)
+    controls(w, false)
+    w.addSpacer(null)
+    t(w, s.last || "No mock orders yet", Font.systemFont(11), s.last && s.last.startsWith("✕") ? new Color("#F87171") : muted)
+    s.orders.slice(-3).reverse().forEach(o => t(w, `${o.order_id}  ${o.params.transaction_type} ${o.params.quantity} ${o.params.tradingsymbol}  ${o.status}`, Font.systemFont(11), muted))
+    return w
+  }
   if (small) {
     info(w); w.addSpacer(4); controls(w)
   } else {
@@ -333,9 +378,6 @@ function render(s, family) {
   }
   w.addSpacer(null)
   t(w, s.last || "No mock orders yet", Font.systemFont(small ? 10 : 11), s.last && s.last.startsWith("✕") ? new Color("#F87171") : muted)
-  if (family === "large" || family === "extraLarge") {
-    s.orders.slice(-4).reverse().forEach(o => t(w, `${o.order_id}  ${o.params.transaction_type} ${o.params.quantity} ${o.params.tradingsymbol}  ${o.status}`, Font.systemFont(11), muted))
-  }
   return w
 }
 

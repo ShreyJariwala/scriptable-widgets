@@ -42,7 +42,9 @@ The next in-app run on your iPhone/iPad picks it up. To roll back, revert the co
 
 **On the widget** (buttons need iOS/iPadOS 17+)
 - `◀ ▶` step through the underlyings; `→ MCX` / `→ NSE` jumps between segments (medium and large).
-- The month buttons (`●DEC  JAN  FEB`) pick the contract; the selected one is marked. The list rolls forward by itself as contracts expire.
+- Small and medium widgets: month buttons (`●DEC  JAN  FEB`) pick the contract; the selected one is marked.
+- Large and extra-large widgets: the months are rows, one per contract, showing its own price and expiry (`● DEC 2026   Tue 29 DEC · 16d   ₹2,484.20`). Tap a row to select it. The latest three mock orders are listed at the bottom.
+- The contract list rolls forward by itself as contracts expire.
 - `− +` change the number of lots (shown with the units, e.g. `2 lots (1000)`).
 - **BUY / SELL** arms an order; **Confirm** sends the mock order, **Cancel** disarms it. Changing the symbol, month or lots also disarms it, so one tap can never place an order.
 - The last result shows at the bottom (`✓ BUY 1000 RELIANCE27JANFUT @ 2,501.25 COMPLETE`, or `✕ ...` for a failure).
