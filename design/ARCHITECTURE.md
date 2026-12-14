@@ -162,7 +162,7 @@ questions. No sandbox button, no approval prompts. If an update fails she keeps 
 | U4 | **PASS**: an imported module's async `main()` runs inside the widget, and 14 button taps re-ran it | The shell can load the app in a widget run, including after a button tap |
 | U2 in widget | **PASS**: 40 ms for 100 KB | Re-verifying the app file's hash on every widget run is cheap |
 | U8 | **Proven**: a requested 60 s refresh happened every 127 to 202 s (median 202 s) | iOS decides refresh timing. Never rely on a refresh for the 60 s Confirm window or the soak clock: check timestamps when a tap or refresh arrives |
-| U10 | Pending: manual Face ID test | Pending |
+| U10 | **Proven by the owner on one phone**: with iOS "Require Face ID" on the Scriptable app, the widgets stop working (disabled) until the app is unlocked | iOS's app lock is a real lock for the widgets too, with no code. It is all or nothing for the whole app. Not enabled on mama's phone, or her widget would stop. Open: does unlocking the app re-enable widgets, and for how long? |
 
 ## 10. Tests to run on a real phone before building (about 10 minutes each, all Unknown today)
 
