@@ -76,7 +76,7 @@ const readFile = n => fm.fileExists(P(n)) ? fm.readString(P(n)) : null
 const readJSON = (n, d) => { try { const raw = readFile(n); return raw === null ? d : JSON.parse(raw) } catch (e) { return d } }
 const rm = n => { try { if (fm.fileExists(P(n))) fm.remove(P(n)) } catch (e) { /* ignore */ } }
 const sleep = ms => new Promise(r => setTimeout(r, ms))
-const OK_MODULE = n => `module.exports = { version: ${n}, async main(ctx) { await new Promise(r => setTimeout(r, 10)); return "ok-" + ctx + "-v${n}" } }`
+const OK_MODULE = n => `module.exports = { version: ${n}, async main(ctx) { await Promise.resolve(); return "ok-" + ctx + "-v${n}" } }`
 
 // ---------- widget mode (U2 in a widget, U4, U8, U10) ----------
 async function runWidget() {
@@ -115,7 +115,7 @@ async function stepGuard(name, fn) { // marks a risky step so a hard crash can b
 
 async function probeU1() {
   const subtle = typeof crypto !== "undefined" && crypto ? typeof crypto.subtle : "n/a"
-  add("U1", "INFO", `crypto: ${typeof crypto}; crypto.subtle: ${subtle}; TextEncoder: ${typeof TextEncoder}; atob: ${typeof atob}; Data.fromString: ${typeof Data !== "undefined" && typeof Data.fromString}`)
+  add("U1", "INFO", `crypto: ${typeof crypto}; crypto.subtle: ${subtle}; TextEncoder: ${typeof TextEncoder}; atob: ${typeof atob}; setTimeout: ${typeof setTimeout}; Timer: ${typeof Timer}; Data.fromString: ${typeof Data !== "undefined" && typeof Data.fromString}`)
 }
 
 async function probeU2() {
@@ -123,7 +123,17 @@ async function probeU2() {
   const empty = sha256("")
   const emptyOk = empty === "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   const t0 = Date.now(); sha256(bigText(100 * 1024)); const ms = Date.now() - t0
-  add("U2", abc === ABC && emptyOk ? "PASS" : "FAIL", `sha256("abc") ${abc === ABC ? "matches" : "WRONG: " + abc}; empty string ${emptyOk ? "ok" : "WRONG"}; 100 KB in ${ms} ms in the app (widget time shows on the widget)`)
+  const uni = "₹✓😀 café"
+  writeFile("wk-probe-uni.txt", uni)
+  const back = readFile("wk-probe-uni.txt"); rm("wk-probe-uni.txt")
+  const uniOk = back === uni && sha256(back) === "2b4f01240ad3e3bc9bc06004cd5ee1f38819bc8962fab866aa90d75fb94bc614"
+  let realOk = "not run", realMs = 0
+  try {
+    const r = new Request(`https://raw.githubusercontent.com/${REPO}/ac18a0a6a10fb142cb783b3cc30c0adf48a93483/MockTrade.js`); r.timeoutInterval = 10
+    const t1 = Date.now(); const txt = await r.loadString(); realMs = Date.now() - t1
+    realOk = sha256(txt) === "dc3a7176d895ac0225c077a77b980f8b2df5460b36a899a1e87a307f989c4a86" ? "matches the git hash" : "DIFFERS from the git hash (line endings or decoding)"
+  } catch (e) { realOk = "request failed: " + e.message }
+  add("U2", abc === ABC && emptyOk && uniOk && /matches/.test(realOk) ? "PASS" : "FAIL", `sha256("abc") ${abc === ABC ? "matches" : "WRONG: " + abc}; empty string ${emptyOk ? "ok" : "WRONG"}; non-ASCII file round trip ${uniOk ? "ok" : "WRONG"}; real 47 KB file downloaded from GitHub ${realOk} (${realMs} ms); 100 KB in ${ms} ms in the app`)
 }
 
 async function probeU3() {
@@ -149,42 +159,49 @@ async function probeU3() {
 }
 
 async function probeU5() {
-  const slot = "wk-probe-slot.txt", stage = "wk-probe-stage.txt"
+  const slot = "wk-probe-slot.txt", stage = "wk-probe-stage.txt", prev = "wk-probe-slot-prev.txt"
   const body = i => `HEAD-${i}\n${bigText(200 * 1024)}\nTAIL-${i}`
   const valid = s => { const m = /^HEAD-(\d+)\n/.exec(s || ""); return !!m && (s || "").endsWith(`\nTAIL-${m[1]}`) }
-  writeFile(slot, body(0))
-  let bad = 0, errors = []
-  const t0 = Date.now()
+  const rows = []
+  writeFile(slot, body(0)); writeFile(stage, body(1))
+  let aErr = null
+  try { fm.move(P(stage), P(slot)) } catch (e) { aErr = e.message }
+  rows.push(`A move onto an existing file: ${aErr ? "REFUSED (" + aErr.slice(0, 60) + ")" : "replaced it"}`)
+  rm(stage)
+  writeFile(slot, body(2))
+  rows.push(`B writeString over an existing file: ${valid(readFile(slot)) && readFile(slot).startsWith("HEAD-2") ? "ok" : "BAD"}`)
+  let bad = 0, err = null; const t0 = Date.now()
+  rm(prev)
   for (let i = 1; i <= 40; i++) {
     writeFile(stage, body(i))
-    try { fm.move(P(stage), P(slot)) } catch (e) { errors.push(e.message); break }
+    try { rm(prev); fm.move(P(slot), P(prev)); fm.move(P(stage), P(slot)) } catch (e) { err = e.message; break }
     if (!valid(readFile(slot))) bad++
-    if (fm.fileExists(P(stage))) bad++ // the stage file must be gone after a move
+    if (!valid(readFile(prev))) bad++
   }
-  const final = readFile(slot)
-  add("U5", !errors.length && !bad && valid(final) ? "PASS" : "FAIL", `40 moves over an existing file in ${Date.now() - t0} ms; invalid reads ${bad}; errors ${errors.length ? errors[0] : "none"}. Kill test (menu) still needed for a mid-write kill`)
-  rm(slot); rm(stage)
+  rows.push(`C swap (delete prev, move slot to prev, move stage to slot) x40 in ${Date.now() - t0} ms: invalid reads ${bad}; errors ${err || "none"}`)
+  add("U5", !err && !bad ? "PASS" : "FAIL", rows.join(" | ") + ". Kill test (menu) still needed for a mid-swap kill")
+  rm(slot); rm(stage); rm(prev)
 }
 
 async function killTestStart() {
-  const slot = "wk-probe-kill-slot.txt", stage = "wk-probe-kill-stage.txt"
+  const slot = "wk-probe-kill-slot.txt", stage = "wk-probe-kill-stage.txt", prev = "wk-probe-kill-prev.txt"
   const body = i => `HEAD-${i}\n${bigText(300 * 1024)}\nTAIL-${i}`
   writeFile(slot, body(0))
   writeFile("wk-probe-kill.json", JSON.stringify({ running: true }))
   const a = new Alert(); a.title = "Kill test running"; a.message = "Now swipe Scriptable away from the app switcher while this runs (it loops for about 60 seconds), then reopen Probe and choose 'Check kill test'."
   a.addAction("Start"); await a.presentAlert()
   const end = Date.now() + 60000
-  for (let i = 1; Date.now() < end; i++) { writeFile(stage, body(i)); fm.move(P(stage), P(slot)) }
+  for (let i = 1; Date.now() < end; i++) { writeFile(stage, body(i)); rm(prev); fm.move(P(slot), P(prev)); fm.move(P(stage), P(slot)) }
   writeFile("wk-probe-kill.json", JSON.stringify({ running: false }))
   const done = new Alert(); done.title = "Finished without a kill"; done.message = "Run again and kill the app while it loops."; done.addAction("OK"); await done.presentAlert()
 }
 function killTestCheck() {
-  const s = readFile("wk-probe-kill-slot.txt")
-  if (s === null) return { status: "INFO", text: "no kill test has been run" }
-  const m = /^HEAD-(\d+)\n/.exec(s)
-  const okFile = !!m && s.endsWith(`\nTAIL-${m[1]}`)
+  const check = n => { const s = readFile(n); if (s === null) return null; const m = /^HEAD-(\d+)\n/.exec(s); return m && s.endsWith(`\nTAIL-${m[1]}`) ? "complete v" + m[1] : "CORRUPT" }
+  const slot = check("wk-probe-kill-slot.txt"), prev = check("wk-probe-kill-prev.txt")
+  if (slot === null && prev === null) return { status: "INFO", text: "no kill test has been run" }
   const st = readJSON("wk-probe-kill.json", {})
-  return { status: okFile ? "PASS" : "FAIL", text: `slot file is ${okFile ? "complete (HEAD and TAIL match, version " + m[1] + ")" : "CORRUPT or truncated"}; the run was ${st.running ? "interrupted by a kill" : "not interrupted"}` }
+  const good = slot ? slot !== "CORRUPT" : prev === "complete" || (prev || "").startsWith("complete")
+  return { status: good ? "PASS" : "FAIL", text: `slot file: ${slot || "MISSING"}; previous copy: ${prev || "missing"}; the run was ${st.running ? "interrupted by a kill" : "not interrupted"}. Rule: PASS if the slot is complete, or the slot is missing and the previous copy is complete (the shell falls back to it)` }
 }
 
 async function probeU6() {
@@ -248,7 +265,7 @@ function widgetReport() {
 }
 
 async function cleanup() {
-  for (const f of ["wk-probe-ok.js", "wk-probe-throws.js", "wk-probe-syntax.js", "wk-probe-where.js", "wk-probe-slot.txt", "wk-probe-stage.txt", "wk-probe-kill-slot.txt", "wk-probe-kill-stage.txt", "wk-probe-kill.json", "wk-probe-progress.json", "wk-probe-widget.json", "wk-probe-id.json", "wk-probe-results.txt"]) rm(f)
+  for (const f of ["wk-probe-ok.js", "wk-probe-throws.js", "wk-probe-syntax.js", "wk-probe-where.js", "wk-probe-slot.txt", "wk-probe-stage.txt", "wk-probe-kill-slot.txt", "wk-probe-kill-stage.txt", "wk-probe-kill-prev.txt", "wk-probe-slot-prev.txt", "wk-probe-uni.txt", "wk-probe-kill.json", "wk-probe-progress.json", "wk-probe-widget.json", "wk-probe-id.json", "wk-probe-results.txt"]) rm(f)
   if (Keychain.contains("wk.probe")) Keychain.remove("wk.probe")
 }
 
