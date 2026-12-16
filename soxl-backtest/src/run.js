@@ -12,6 +12,7 @@ const { parseCsv, validateBars, toBars } = require('./data');
 const { runGrid, oneAtATime, gridSummary } = require('./sensitivity');
 const { rollingWindows, rollingSummary, stressTable } = require('./rolling');
 const { buildReport, usd, pct, table } = require('./report');
+const { buildChartHtml } = require('./chart');
 
 function parseArgs(argv) {
   const a = { _: [] };
@@ -98,7 +99,13 @@ function main(argv) {
       errors: val.errors.length, warnings: val.warnings.length, buildLog: fs.existsSync(logPath) ? JSON.parse(fs.readFileSync(logPath, 'utf8')) : null,
     };
     title = 'Core-position strategy on SOXL daily history';
-    if (val.errors.length) banner = `DATA HAS ${val.errors.length} UNRESOLVED VALIDATION ERRORS (run with --allow-errors). Treat every number below as unverified.`;
+    const notes = [];
+    if (val.errors.length) notes.push(`${val.errors.length} bars that fail validation are included as-is (${val.errors.map((e) => e.date).join(', ')})`);
+    const log = dataInfo.buildLog;
+    if (!log || log.sources.length < 2) notes.push('one data source only, so nothing is cross-checked');
+    if (!log || log.sources.every((s) => s.splitsApplied.length === 0)) notes.push('the vendor\'s split adjustment of older prices is unverified');
+    if (bars[0].date > '2010-03-11') notes.push(`history starts ${bars[0].date}, not 2010-03-11`);
+    if (notes.length) banner = `PROVISIONAL RESULT: ${notes.join('; ')}.`;
     outDir = path.resolve(args.out || path.join('out', 'soxl'));
   }
   fs.mkdirSync(outDir, { recursive: true });
@@ -141,6 +148,9 @@ function main(argv) {
     rollingSummary: rsum, dataSection: dataSection(args, dataInfo), caveats: CAVEATS,
   });
   fs.writeFileSync(path.join(outDir, 'report.md'), report);
+
+  const dataLabel = dataInfo.synthetic ? 'SYNTHETIC data, not SOXL' : `SOXL daily, ${bars[0].date} to ${bars[bars.length - 1].date}, ${bars.length} trading days`;
+  fs.writeFileSync(path.join(outDir, 'chart.html'), buildChartHtml({ title, banner, bars, res, bh, st, series, stress, generatedAt: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', dataLabel }));
 
   // machine-readable outputs
   let peak = -Infinity;

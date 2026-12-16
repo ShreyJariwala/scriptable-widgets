@@ -1,0 +1,13 @@
+{
+  "out": "clean/soxl_daily.csv",
+  "sources": [
+    {
+      "name": "nasdaq",
+      "role": "primary",
+      "file": "raw/nasdaq_soxl_10y_HistoricalData_1797394479826.csv",
+      "url": "https://www.nasdaq.com/market-activity/etf/soxl/historical",
+      "retrievedAt": "2026-12-16T04:14:39Z (inferred from the epoch-millisecond number in the file name; not recorded by the download)",
+      "splits": []
+    }
+  ]
+}

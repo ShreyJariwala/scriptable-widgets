@@ -1,0 +1,153 @@
+{
+  "builtAt": "2026-12-16T04:15:45.247Z",
+  "config": "build.json",
+  "sources": [
+    {
+      "name": "nasdaq",
+      "role": "primary",
+      "file": "raw/nasdaq_soxl_10y_HistoricalData_1797394479826.csv",
+      "url": "https://www.nasdaq.com/market-activity/etf/soxl/historical",
+      "retrievedAt": "2026-12-16T04:14:39Z (inferred from the epoch-millisecond number in the file name; not recorded by the download)",
+      "terms": null,
+      "format": "nasdaq",
+      "sha256": "0b138ccd14d43e28677fa03ed8525a158b31400c19a4054d43d7482f0c0deb1c",
+      "bytes": 118920,
+      "rows": 2512,
+      "rejectedLines": 0,
+      "firstDate": "2016-12-16",
+      "lastDate": "2026-12-15",
+      "splitsApplied": [],
+      "splitCandidatesAfterAdjusting": []
+    }
+  ],
+  "repairs": [],
+  "reconciliations": [],
+  "notes": [],
+  "validation": {
+    "errors": [
+      {
+        "date": "2023-06-05",
+        "code": "high_below_open_or_close",
+        "detail": "high 21.44 < max(open 21.75, close 20.97)"
+      },
+      {
+        "date": "2026-04-20",
+        "code": "not_a_real_bar",
+        "detail": "open=high=low=close with no volume (carried-forward quote, not a trading day)"
+      }
+    ],
+    "warnings": [
+      {
+        "date": "2020-03-16",
+        "code": "big_move",
+        "detail": "close-to-close -38.6% (check for an unadjusted split before trusting it)"
+      },
+      {
+        "date": "2021-04-07",
+        "code": "close_equals_prev_close",
+        "detail": "close 43.38 equals the prior close although the day's range is 3.8% of price"
+      },
+      {
+        "date": "2021-09-14",
+        "code": "close_equals_prev_close",
+        "detail": "close 47.87 equals the prior close although the day's range is 3.8% of price"
+      },
+      {
+        "date": "2022-04-07",
+        "code": "close_equals_prev_close",
+        "detail": "close 30.51 equals the prior close although the day's range is 9.0% of price"
+      },
+      {
+        "date": "2022-12-30",
+        "code": "close_equals_prev_close",
+        "detail": "close 9.67 equals the prior close although the day's range is 6.6% of price"
+      },
+      {
+        "date": "2023-04-17",
+        "code": "close_equals_prev_close",
+        "detail": "close 15.58 equals the prior close although the day's range is 4.3% of price"
+      },
+      {
+        "date": "2023-09-05",
+        "code": "close_equals_prev_close",
+        "detail": "close 24.02 equals the prior close although the day's range is 5.0% of price"
+      },
+      {
+        "date": "2024-06-03",
+        "code": "close_equals_prev_close",
+        "detail": "close 48.59 equals the prior close although the day's range is 9.9% of price"
+      },
+      {
+        "date": "2024-07-01",
+        "code": "close_equals_prev_close",
+        "detail": "close 55.36 equals the prior close although the day's range is 6.0% of price"
+      },
+      {
+        "date": "2024-09-17",
+        "code": "close_equals_prev_close",
+        "detail": "close 32.16 equals the prior close although the day's range is 6.8% of price"
+      },
+      {
+        "date": "2024-11-22",
+        "code": "close_equals_prev_close",
+        "detail": "close 28.49 equals the prior close although the day's range is 3.0% of price"
+      },
+      {
+        "date": "2025-04-01",
+        "code": "close_equals_prev_close",
+        "detail": "close 15.95 equals the prior close although the day's range is 7.3% of price"
+      },
+      {
+        "date": "2025-04-09",
+        "code": "big_move",
+        "detail": "close-to-close 54.8% (check for an unadjusted split before trusting it)"
+      },
+      {
+        "date": "2025-06-30",
+        "code": "close_equals_prev_close",
+        "detail": "close 25.11 equals the prior close although the day's range is 3.3% of price"
+      },
+      {
+        "date": "2025-09-29",
+        "code": "close_equals_prev_close",
+        "detail": "close 34.02 equals the prior close although the day's range is 4.4% of price"
+      },
+      {
+        "date": "2025-12-26",
+        "code": "close_equals_prev_close",
+        "detail": "close 44.21 equals the prior close although the day's range is 2.2% of price"
+      },
+      {
+        "date": "2026-04-17",
+        "code": "placeholder_volume",
+        "detail": "volume 9999999 looks like a filler value"
+      },
+      {
+        "date": "2026-07-31",
+        "code": "close_equals_prev_close",
+        "detail": "close 114.72 equals the prior close although the day's range is 18.7% of price"
+      },
+      {
+        "date": "2026-11-05",
+        "code": "big_move",
+        "detail": "close-to-close -38.7% (check for an unadjusted split before trusting it)"
+      },
+      {
+        "date": "2026-11-23",
+        "code": "big_move",
+        "detail": "close-to-close 39.9% (check for an unadjusted split before trusting it)"
+      }
+    ],
+    "rows": 2512,
+    "firstDate": "2016-12-16",
+    "lastDate": "2026-12-15"
+  },
+  "provenanceCounts": {
+    "nasdaq": 2512
+  },
+  "output": {
+    "file": "clean/soxl_daily.csv",
+    "rows": 2512,
+    "sha256": "cbece40bcc4947597b671561418706e6e40c43bb65a1476646eda5027b124492"
+  }
+}

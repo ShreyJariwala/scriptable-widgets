@@ -133,3 +133,18 @@ test('synthetic demo carries its warning banner in the report', () => {
   assert.match(md, /SYNTHETIC DATA/);
   assert.match(md, /PIPELINE DEMO/);
 });
+
+test('chart.html is self-contained, carries the banner, embeds parseable data and no external requests', () => {
+  const dir = mkdtemp();
+  main(['--synthetic', 'whipsaw', '--out', dir]);
+  const html = fs.readFileSync(path.join(dir, 'chart.html'), 'utf8');
+  assert.match(html, /SYNTHETIC DATA/);
+  assert.doesNotMatch(html, /(src|href)=["']https?:/i, 'no external resources');
+  const m = /window\.__DATA__=(\{.*?\});<\/script>/s.exec(html);
+  assert.ok(m, 'data blob present');
+  const d = JSON.parse(m[1].replace(/\\u003c/g, '<'));
+  for (const k of ['dates', 'strat', 'exb', 'bh', 'st', 'pos', 'ocr', 'banked', 'health']) assert.equal(d[k].length, d.dates.length, k);
+  // the stacked chart's top edge is the strategy line
+  for (let i = 0; i < d.dates.length; i += 37) assert.ok(Math.abs(d.pos[i] + d.ocr[i] + d.banked[i] - d.strat[i]) < 1e-3, `stack != strategy @${i}`);
+  assert.match(html, /<table>/); // the table view
+});

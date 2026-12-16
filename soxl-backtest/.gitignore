@@ -1,2 +1,5 @@
 out/
 node_modules/
+# vendor price files are not redistributed; build.json and *.build_log.json record their SHA-256
+data/raw/*.csv
+data/clean/*.csv
