@@ -7,7 +7,7 @@ Node only, no dependencies. Rules are pinned down in [SPEC.md](SPEC.md).
 
 | Item | State |
 |---|---|
-| Engine, metrics, rolling starts, stress windows, 1,944-run sensitivity grid | Built, 122 tests pass |
+| Engine, metrics, rolling starts, stress windows, 1,944-run sensitivity grid | Built, 123 tests pass |
 | Card's four worked examples | Reproduced exactly (`test/engine.test.js`) |
 | Independent second implementation, written from SPEC.md by a pass that never saw `src/` | Done. Agrees with the engine on every fill and daily balance across 18 configs x 6 series, 120 random grid cells, and 3,000 random `planOrders` states. Mutation checks confirm the comparison fails when a bug is injected |
 | Dataset builder (merge, repair, split basis, reconcile, provenance) and the format parsers (Nasdaq, Yahoo, Stooq, Alpha Vantage) | Built, tested on synthetic fixtures |
@@ -18,7 +18,7 @@ Node only, no dependencies. Rules are pinned down in [SPEC.md](SPEC.md).
 ## Run it
 
 ```bash
-npm test                                   # 122 tests, a few seconds
+npm test                                   # 123 tests, a few seconds
 
 # 1. put raw CSVs in data/raw/, copy data/build.example.json to data/build.json, fill it in
 node tools/fetch.js <url> data/raw/<file>.csv --source <name>      # optional: records URL, time, hash
@@ -34,7 +34,7 @@ node src/run.js --synthetic whipsaw
 node verify/reconcile_real.js data/clean/soxl_daily.csv
 ```
 
-**To learn how the strategy works, open `out/<name>/machine.html` ("the machine room").** It lays the rules out as six stages (what it knows tonight, the anchor, the two traps, the order sizes, the market day, settling the books) and runs them **one trading day at a time** on the real bars: *Step* moves one stage, *Next trade* jumps to the next day something happens, *Play* runs it, and a guided tour stops at the first buy, first sell, first income, a gap, a day both traps fire, a thin-reserve day, the best and worst days. A candlestick chart shows both traps every day, a before/after table shows the books, and "Tune the machine" re-runs the whole history when you move a rule (trade size, trap distances, reserve floor, baseline, income on or off, whole shares). It runs the engine inside the page, so the numbers are the backtest's (the default run ends at the same figure as `report.md`). It says plainly that this is a replay: nothing in this repository connects to a broker, and a live version would run one cycle per trading day (about 252 a year), not 24/7.
+**To learn how the strategy works, open `out/<name>/machine.html` ("the machine room").** It lays the rules out as six stages (what it knows tonight, the anchor, the two traps, the order sizes, the market day, settling the books) and runs them **one trading day at a time** on the real bars: *Step* moves one stage, *Next trade* jumps to the next day something happens, *Play* runs it, and a guided tour stops at the first buy, first sell, first income, a gap, a day both traps fire, a thin-reserve day, the best and worst days. A candlestick chart shows both traps every day, a before/after table shows the books, and "Tune the machine" re-runs the whole history when you move a rule (trade size, trap distances, reserve floor, baseline, income on or off, whole shares). A **scoreboard** card races the machine against buying $100 of SOXL on day one and never trading (and against a no-trade $50 shares + $50 cash split), on a log chart with the verdict in plain numbers: final values, years the machine won, worst falls, and the 1,944-setting and rolling-window results from the full backtest. It runs the engine inside the page, so the numbers are the backtest's (the default run ends at the same figure as `report.md`). It says plainly that this is a replay: nothing in this repository connects to a broker, and a live version would run one cycle per trading day (about 252 a year), not 24/7.
 
 Open `out/<name>/invest100.html` for the plain "what happens to my $100" story. It has a **start-date picker** (type a date, click a preset, or link to `#start=YYYY-MM-DD`): the page carries the price bars and the engine itself and re-runs the strategy from that day with a fresh $100 to the end of the data, entirely in the browser. It shows the **total income** taken out of the account (the harvest: up to half of each sale's proceeds while the cash reserve is at least half full), income year by year, how much of that income is realized profit versus original money coming back, the year-end balances, best and worst moments, and what it takes to trade it. Also open `chart.html` for the analysis charts (equity on a log scale, drawdowns, cash-reserve
 health, where the money sits). It is one self-contained file with light and dark mode, range presets,

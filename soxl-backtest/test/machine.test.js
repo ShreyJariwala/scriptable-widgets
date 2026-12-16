@@ -110,3 +110,29 @@ test('summary and errors', () => {
   near(m.summary.final, r.days[r.days.length - 1].equity, 1e-12, 'final'); near(m.summary.hold, E.buyAndHold(bars, r.config).slice(-1)[0].equity, 1e-12, 'hold');
   assert.throws(() => m.detail(-1), /outside/); assert.throws(() => m.detail(m.n), /outside/); assert.throws(() => buildMachine(bars.slice(0, 2), {}), /at least 3/);
 });
+
+test('race: buy-and-hold and the 50/50 split are the engine benchmarks; stats match src/metrics.js', () => {
+  const { maxDrawdown } = require('../src/metrics');
+  for (const [name, make] of Object.entries(SERIES)) {
+    const bars = make(); const m = buildMachine(bars, {}); const R = m.race;
+    const bh = E.buyAndHold(bars, {}), st = E.staticSplit(bars, {});
+    assert.deepEqual(R.eq.hold, bh.map((d) => d.equity)); assert.deepEqual(R.eq.split, st.map((d) => d.equity));
+    assert.deepEqual(R.eq.machine, m.res.days.map((d) => d.equity));
+    for (const [key, series] of [['machine', m.res.days.map((d) => ({ date: d.date, equity: d.equity }))], ['hold', bh], ['split', st]]) {
+      const s = R.stat(R.eq[key]), md = maxDrawdown(series, 100);
+      near(s.maxDD, md.depth, 1e-12, `${name} ${key} maxDD`); assert.equal(s.ddTrough, md.depth < 0 ? series.findIndex((p) => p.date === md.troughDate) : 0);
+      near(s.final, series[series.length - 1].equity, 1e-12, 'final');
+      assert.ok(s.high.v >= s.final - 1e-9 && s.low.v <= s.final + 1e-9, 'high/low bracket the final value');
+    }
+    assert.equal(R.stat(R.eq.hold, m.n - 1).final, m.summary.hold);
+    near(R.stat(R.eq.machine).final, m.summary.final, 1e-12, 'machine final');
+    // ahead count and last day ahead agree with a direct scan
+    let ahead = 0, last = -1; for (let i = 0; i < m.n; i++) if (R.eq.machine[i] > R.eq.hold[i]) { ahead++; last = i; }
+    assert.equal(R.aheadDays, ahead); assert.equal(R.lastAhead, last);
+    // year ends: one per calendar year, the last of which is the final bar
+    const years = new Set(bars.map((b) => b.date.slice(0, 4)));
+    assert.equal(R.yearEnds.length, years.size); assert.equal(R.yearEnds[R.yearEnds.length - 1].i, m.n - 1);
+    // a partial-run stat uses only days up to that point
+    const mid = Math.floor(m.n / 2); assert.equal(R.stat(R.eq.hold, mid).final, R.eq.hold[mid]); assert.ok(R.stat(R.eq.hold, mid).high.i <= mid);
+  }
+});

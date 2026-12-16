@@ -43,7 +43,7 @@ test('the page is self-contained: no network, no external resources, banner and 
 });
 
 test('the embedded engine + calculator reproduce what Node computes, for the default and a tuned run', () => {
-  const m = /window\.__BARS__=(\[.*?\]);window\.__CFG__=(\{.*?\});<\/script>/s.exec(html);
+  const m = /window\.__BARS__=(\[.*?\]);window\.__CFG__=(\{.*?\});window\.__FACTS__=/s.exec(html);
   const emb = JSON.parse(m[1].replace(/\\u003c/g, '<')).map((a) => ({ date: a[0], open: a[1], high: a[2], low: a[3], close: a[4], ...(a[5] !== 1 ? { shareScale: a[5] } : {}) }));
   assert.equal(emb.length, bars.length);
   assert.deepEqual(emb.map((b) => [b.date, b.open, b.high, b.low, b.close]), bars.map((b) => [b.date, b.open, b.high, b.low, b.close]));
@@ -79,6 +79,10 @@ test('smoke test in Chromium: loads clean, steps, plays, tunes, and never touche
     await pg.goto('file://' + path.join(dir, 'm.html')); await pg.waitForTimeout(200);
     const st = () => pg.evaluate(() => { const s = window.__machine.S; return { i: s.i, ph: s.phase, final: s.M.summary.final }; });
     const first = await st();
+    const tiles = (await pg.textContent('#tiles')).replace(/,/g, '');
+    const sum = buildMachine(bars, {}).summary;
+    assert.ok(tiles.includes(sum.hold.toFixed(2)) && tiles.includes(sum.final.toFixed(2)), 'scoreboard tiles show the engine\'s buy-and-hold and machine finals');
+    assert.match(await pg.textContent('#vs'), /three ways to hold/);
     for (let k = 0; k < 7; k++) await pg.click('#b-step');
     const after = await st(); assert.equal(after.i * 3 + after.ph, first.i * 3 + first.ph + 7, 'each Step moves one phase');
     for (const id of ['st1', 'st2', 'st3', 'st4', 'st5', 'st6']) assert.ok((await pg.textContent('#' + id)).length > 40, id + ' rendered');

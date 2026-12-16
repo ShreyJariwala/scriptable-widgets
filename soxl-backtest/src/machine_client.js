@@ -448,6 +448,87 @@
     $('t-reset').disabled = !custom;
   }
 
+  // ---------- scoreboard: the machine vs doing nothing ----------
+  const FACTS = window.__FACTS__ || null;
+  const signed = (x, d) => (x >= 0 ? '+' : '−') + (Math.abs(x) * 100).toFixed(d === undefined ? 1 : d) + '%';
+  // value of a series at the close of the day the page is on (phase 0 = still yesterday's close)
+  function nowAt(key) { const idx = S.phase === 0 ? S.i - 1 : S.i; return idx < 0 ? S.M.config.capital : S.M.race.eq[key][idx]; }
+  function renderVs() {
+    $('vs').innerHTML = '<b>The same day, three ways to hold ' + usd(S.M.config.capital, 0) + ':</b> machine ' + usd(nowAt('machine')) + ' &middot; just holding SOXL ' + usd(nowAt('hold')) + ' &middot; 50/50, never trade ' + usd(nowAt('split')) + ' <a href="#score">full scoreboard</a>';
+  }
+  function logTicks(lo, hi) {
+    const out = []; for (let k = Math.floor(Math.log10(lo)); k <= Math.ceil(Math.log10(hi)); k++) [1, 2, 5].forEach((m) => { const v = m * Math.pow(10, k); if (v >= lo && v <= hi) out.push(v); });
+    const dec = out.filter((v) => /^10*$/.test(String(Math.round(v)))); return dec.length >= 3 ? dec : out;
+  }
+  function renderScore() {
+    const R = S.M.race, n = S.M.n, bars = S.M.bars, cap = S.M.config.capital, atEnd = $('r-end').checked, m = atEnd ? n - 1 : S.i;
+    const sM = R.stat(R.eq.machine, m), sH = R.stat(R.eq.hold, m), sS = R.stat(R.eq.split, m), asof = bars[m].date;
+    const acct = R.eq.account[m], income = sM.final - acct;
+    const dd = (st) => 'worst fall from a peak ' + signed(st.maxDD, 1);
+    const tile = (cls, name, st, extra) => '<div class="tile"><div class="nm"><span class="sw' + (cls === 's' ? ' dash' : '') + '" style="' + (cls === 'm' ? 'background:var(--s3)' : cls === 'h' ? 'background:var(--s4)' : '') + '"></span>' + name + '</div><div class="big">' + usd(sSel(cls).final) + '</div><div class="sm">' + num(sSel(cls).multiple, sSel(cls).multiple < 10 ? 2 : 1) + '&times; the ' + usd(cap, 0) + (m > 0 ? ', ' + signed(sSel(cls).cagr, 1) + ' a year' : '') + '</div><div class="sm">' + dd(sSel(cls)) + '</div>' + (extra ? '<div class="sm">' + extra + '</div>' : '') + '</div>';
+    const sSel = (c) => (c === 'm' ? sM : c === 'h' ? sH : sS);
+    $('tiles').innerHTML =
+      tile('m', 'The machine (counting its income)', sM, usd(acct) + ' still in the account + ' + usd(income) + ' income taken out') +
+      tile('h', 'Buy ' + usd(cap, 0) + ' of SOXL and hold', sH, 'on ' + asof + (sH.final > 0 ? '; the machine is at ' + pc(sM.final / sH.final, 0) + ' of this' : '')) +
+      tile('s', 'Half shares, half cash, never trade', sS, usd(S.M.config.baseline, 0) + ' of SOXL and ' + usd(cap - S.M.config.baseline, 0) + ' in cash from day one');
+    $('scorelegend').innerHTML = '<span class="lg"><span class="sw" style="background:var(--s3)"></span> the machine</span><span class="lg"><span class="sw" style="background:var(--s4)"></span> buy and hold</span><span class="lg"><span class="sw dash"></span> half shares, half cash, no trading</span><span class="lg">log scale: each gridline is 10&times; (or 2&times;, 5&times;) the one below</span>';
+    // chart (log scale: the machine and the holder end up an order of magnitude apart)
+    const box = $('scorechart'), W = Math.max(320, box.clientWidth || 900), narrow = W < 640, H = narrow ? 250 : 320, L = 56, Rm = narrow ? 84 : 116, T = 14, Bm = 26;
+    const all = [].concat(R.eq.machine, R.eq.hold, R.eq.split), lo = Math.min.apply(null, all) * 0.85, hi = Math.max.apply(null, all) * 1.2, llo = Math.log10(lo), lhi = Math.log10(hi);
+    const x = (k) => L + (k / Math.max(1, n - 1)) * (W - L - Rm), y = (v) => T + (1 - (Math.log10(Math.max(v, lo)) - llo) / (lhi - llo)) * (H - T - Bm);
+    let g = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="Value of the machine, of buy and hold, and of a no-trade half and half split over the whole run, on a log scale">';
+    logTicks(lo, hi).forEach((v) => { g += '<line class="grid" x1="' + L + '" x2="' + (W - Rm) + '" y1="' + y(v).toFixed(1) + '" y2="' + y(v).toFixed(1) + '"/><text class="tick" x="' + (L - 6) + '" y="' + (y(v) + 4).toFixed(1) + '" text-anchor="end">' + usd(v, 0) + '</text>'; });
+    g += '<line class="axis" x1="' + L + '" x2="' + (W - Rm) + '" y1="' + (H - Bm) + '" y2="' + (H - Bm) + '"/>';
+    const yrs = []; let lastY = ''; bars.forEach((b, k) => { const yy = b.date.slice(0, 4); if (yy !== lastY) { lastY = yy; yrs.push([k, yy]); } });
+    const stepY = Math.max(1, Math.ceil(yrs.length / (narrow ? 4 : 9)));
+    if (yrs.length >= 3) yrs.forEach((t, j) => { if (j % stepY === 0) g += '<text class="tick" x="' + x(t[0]).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + t[1] + '</text>'; });
+    else [0, 1, 2, 3, 4].forEach((q) => { const k = Math.round(q * (n - 1) / 4); g += '<text class="tick" x="' + x(k).toFixed(1) + '" y="' + (H - 8) + '" text-anchor="middle">' + bars[k].date.slice(2) + '</text>'; });
+    const path = (arr) => { let d = ''; for (let k = 0; k < n; k++) d += (k ? 'L' : 'M') + x(k).toFixed(1) + ' ' + y(arr[k]).toFixed(1); return d; };
+    g += '<path class="ln ln-s" d="' + path(R.eq.split) + '"/><path class="ln ln-h" d="' + path(R.eq.hold) + '"/><path class="ln ln-m" d="' + path(R.eq.machine) + '"/>';
+    g += '<line class="sc-here" x1="' + x(m).toFixed(1) + '" x2="' + x(m).toFixed(1) + '" y1="' + T + '" y2="' + (H - Bm) + '"/>';
+    const lab = [{ y: y(R.eq.hold[m]), t: 'Hold ' + usd(R.eq.hold[m], 0), c: 'h' }, { y: y(R.eq.machine[m]), t: 'Machine ' + usd(R.eq.machine[m], 0), c: 'm' }, { y: y(R.eq.split[m]), t: '50/50 ' + usd(R.eq.split[m], 0), c: 's' }];
+    lab.forEach((l) => { g += '<circle class="dot-' + l.c + '" cx="' + x(m).toFixed(1) + '" cy="' + l.y.toFixed(1) + '" r="4.5"/>'; });
+    const sp = lab.map((l) => ({ y: l.y, l: l })).sort((a, b) => a.y - b.y); pushApart(sp, 14, T + 8, H - Bm - 2);
+    const onRight = x(m) < W - Rm - 4;
+    sp.forEach((o) => { g += '<text class="sc-lbl" x="' + (onRight ? x(m) + 9 : x(m) + 9).toFixed(1) + '" y="' + (o.y + 4).toFixed(1) + '">' + o.l.t + '</text>'; });
+    g += '<rect class="schit" x="' + L + '" y="' + T + '" width="' + (W - L - Rm) + '" height="' + (H - T - Bm) + '" fill="transparent" style="cursor:pointer"/></svg>';
+    box.innerHTML = g;
+    const hit = box.querySelector('.schit'), idxAt = (e) => { const r = hit.getBoundingClientRect(); return Math.max(0, Math.min(n - 1, Math.round(((e.clientX - r.left) / r.width) * (n - 1)))); };
+    hit.addEventListener('mousemove', (e) => { const k = idxAt(e), tip = $('tip'); tip.innerHTML = '<div class="tipdate"><b>' + bars[k].date + '</b></div><div>machine ' + usd(R.eq.machine[k]) + '<br>buy and hold ' + usd(R.eq.hold[k]) + '<br>half and half ' + usd(R.eq.split[k]) + '</div><div class="tipextra">click to move the machine to this day</div>'; tip.style.display = 'block'; const w = tip.offsetWidth; tip.style.left = Math.max(8, Math.min(window.innerWidth - w - 8 + window.scrollX, e.pageX + 14)) + 'px'; tip.style.top = (e.pageY + 14) + 'px'; });
+    hit.addEventListener('mouseleave', () => { $('tip').style.display = 'none'; });
+    hit.addEventListener('click', (e) => { pause(); S.i = idxAt(e); S.phase = 2; render(); });
+    $('scorenote').textContent = 'Both start with ' + usd(cap, 0) + ' on ' + bars[0].date + '. The vertical line is ' + asof + (atEnd ? ', the last day of the data' : ', the day you are viewing') + '. Click the chart to move the machine to that day.';
+
+    // facts, all computed from the two runs above
+    const ratio = sM.final / sH.final, f = [];
+    f.push('<b>The answer for ' + asof + ':</b> holding turned ' + usd(cap, 0) + ' into <b>' + usd(sH.final) + '</b> (' + num(sH.multiple, 1) + '&times;, ' + signed(sH.cagr) + ' a year). The machine turned it into <b>' + usd(sM.final) + '</b> (' + num(sM.multiple, 2) + '&times;, ' + signed(sM.cagr) + ' a year), including ' + usd(income) + ' of income it took out along the way. Holding ' + (sH.final >= sM.final ? 'finished <b>' + num(sH.final / sM.final, 1) + '&times; ahead</b>.' : 'finished behind the machine.'));
+    const aheadN = R.eq.machine.slice(0, m + 1).filter((v, k) => v > R.eq.hold[k]).length, tot = m + 1;
+    let lastA = -1; for (let k = m; k >= 0; k--) if (R.eq.machine[k] > R.eq.hold[k]) { lastA = k; break; }
+    f.push('The machine was ahead of holding on <b>' + num(aheadN, 0) + ' of ' + num(tot, 0) + ' days (' + pc(aheadN / tot, 0) + ')</b>' + (lastA >= 0 && lastA < m ? '; the last time was ' + bars[lastA].date + ' (' + usd(R.eq.machine[lastA]) + ' vs ' + usd(R.eq.hold[lastA]) + ') and holding has led ever since.' : lastA === m ? ' and it is ahead on this day.' : '.'));
+    f.push('<b>What holding cost to sit through:</b> a fall of <b>' + signed(sH.maxDD, 1) + '</b> (from ' + usd(R.eq.hold[Math.max(0, sH.ddPeak)]) + ' on ' + bars[Math.max(0, sH.ddPeak)].date + ' to ' + usd(R.eq.hold[sH.ddTrough]) + ' on ' + bars[sH.ddTrough].date + '). The machine\'s worst was ' + signed(sM.maxDD, 1) + (sM.maxDD > sH.maxDD ? ' (counting income)' : '') + '.');
+    if (sH.high.i < m && sH.final / sH.high.v - 1 < -0.2) f.push('<b>"Today" depends on the day you look.</b> Holding peaked at ' + usd(sH.high.v) + ' on ' + bars[sH.high.i].date + ' and by ' + asof + ' had given back <b>' + pc(1 - sH.final / sH.high.v, 0) + '</b> of it. The machine peaked at ' + usd(sM.high.v) + ' on ' + bars[sM.high.i].date + '. Move the vertical line (the radio above, or click the chart) to see the gap on other days.');
+    // calendar years
+    const ye = R.yearEnds.filter((y) => y.i <= m); if (!ye.length || ye[ye.length - 1].i !== m) ye.push({ i: m, date: asof, machine: R.eq.machine[m], hold: R.eq.hold[m], split: R.eq.split[m] }); const rows = []; let pm = cap, ph = cap, ps = cap; const win = [], hl = [], ml = [];
+    ye.forEach((y) => { const rm = y.machine / pm - 1, rh = y.hold / ph - 1, rs = y.split / ps - 1; rows.push({ date: y.date, y: y.date.slice(0, 4), m: y.machine, h: y.hold, s: y.split, rm: rm, rh: rh, rs: rs }); if (rm > rh) win.push(y.date.slice(0, 4)); if (rh < 0) hl.push(y.date.slice(0, 4)); if (rm < 0) ml.push(y.date.slice(0, 4)); pm = y.machine; ph = y.hold; ps = y.split; });
+    f.push('<b>Where the machine does better:</b> it beat holding in <b>' + win.length + ' of ' + rows.length + ' calendar years' + ' (the first runs from ' + bars[0].date + ', the last to ' + asof + ')' + '</b>' + (win.length ? ': ' + win.join(', ') : '') + '. Holding lost money in ' + (hl.length ? hl.join(', ') : 'no year') + '; the machine lost money in ' + (ml.length ? ml.join(', ') : 'no year') + '.');
+    $('scorefacts').innerHTML = f.map((t) => '<li>' + t + '</li>').join('');
+    // why
+    const shVal = S.M.detail(m).after.shareValue, init = S.M.config.capital - S.M.config.baseline;
+    $('scorewhy').innerHTML =
+      '<div><b class="wh">1. Half the money never played</b>Only ' + usd(S.M.config.baseline, 0) + ' of the ' + usd(cap, 0) + ' started in shares; ' + usd(init, 0) + ' sat in cash at 0%. The control line does just that, with no trading, and ends at ' + usd(sS.final) + ' (' + pc(sS.final / sH.final, 0) + ' of holding). That is the cost of keeping a reserve.</div>' +
+      '<div><b class="wh">2. Then its own trading cost more</b>Against that no-trade split the machine ' + (sM.final < sS.final ? 'ended at ' + usd(sM.final) + ' instead of ' + usd(sS.final) + ' (' + pc(sM.final / sS.final, 0) + ')' : 'ended at ' + usd(sM.final) + ' vs ' + usd(sS.final)) + '. It sells shares into every rise, so only <b>' + usd(shVal) + '</b> of its ' + usd(sM.final) + ' is still in shares on ' + asof + ', and the income it takes out earns nothing (0%).</div>' +
+      '<div><b class="wh">3. What it bought: a smoother ride</b>Worst fall ' + signed(sM.maxDD, 0) + ' against ' + signed(sH.maxDD, 0) + ' for holding. The price of that: by ' + asof + ' its cash reserve is down to ' + usd(S.M.detail(m).after.ocr) + ' (health ' + pc(S.M.detail(m).after.health, 0) + '), so in a further fall it would have ' + (S.M.detail(m).after.health < S.M.config.healthFloor ? 'little' : 'only so much') + ' left to buy with. Whether the smoother ride is worth giving up most of the gain is the real question; the rules cannot answer it, you have to.</div>';
+    // grid / rolling facts from the full backtest (build time)
+    if (FACTS) {
+      let t = 'From the full backtest (' + FACTS.from + ' to ' + FACTS.to + ', report.md): ' + num(FACTS.gridRuns, 0) + ' different settings of the machine were tried and <b>' + (FACTS.gridBeat === 0 ? 'none' : pc(FACTS.gridBeat, 0)) + '</b> ended ahead of buy and hold (best ' + usd(FACTS.gridBest, 0) + ', worst ' + usd(FACTS.gridWorst, 0) + ').';
+      (FACTS.rolling || []).forEach((r) => { t += ' Starting a fresh ' + usd(S.M.config.capital, 0) + ' at the start of every quarter and stopping ' + r.years + ' years later, the machine beat holding in ' + pc(r.beat, 0) + ' of ' + r.windows + ' windows (median: ' + pc(r.medianRatio, 0) + ' of holding\'s result); holding lost money in ' + pc(r.holdLost, 0) + ' of them and the machine in ' + pc(r.machineLost, 0) + '.'; });
+      $('scorebt').innerHTML = t;
+    } else $('scorebt').textContent = '';
+    // table twin
+    if ($('scoredet').open) $('scoretable').innerHTML = '<table><caption>Value at each year end (the last row is ' + asof + ')</caption><thead><tr><th scope="col">Year end</th><th scope="col">Machine</th><th scope="col">Buy and hold</th><th scope="col">Half / half, no trades</th><th scope="col">Machine, that year</th><th scope="col">Holding, that year</th></tr></thead><tbody>' +
+      rows.map((r) => '<tr><th scope="row">' + r.date + '</th><td>' + usd(r.m) + '</td><td>' + usd(r.h) + '</td><td>' + usd(r.s) + '</td><td>' + signed(r.rm, 1) + '</td><td>' + signed(r.rh, 1) + '</td></tr>').join('') + '</tbody></table>';
+  }
+
   // ---------- main render ----------
   let raf = 0;
   function render() {
@@ -457,7 +538,7 @@
   function draw() {
     S.F = S.quoted ? S.M.scaleAt(S.i) : 1;
     const d = S.M.detail(S.i);
-    renderHead(d); renderStages(d); renderChart(d); renderBooks(d); renderLog(); renderTimeline(); renderTour(); renderWindowTable(); renderTune();
+    renderHead(d); renderStages(d); renderChart(d); renderBooks(d); renderLog(); renderTimeline(); renderTour(); renderWindowTable(); renderVs(); renderScore(); renderTune();
     $('chartlegend').innerHTML = '<span class="lg"><svg width="14" height="14" aria-hidden="true"><rect class="cd-up" x="3" y="2" width="8" height="10"/></svg> closed higher than it opened</span><span class="lg"><svg width="14" height="14" aria-hidden="true"><rect class="cd-down" x="3" y="2" width="8" height="10"/></svg> closed lower</span><span class="lg"><span class="sw" style="background:var(--s1)"></span>buy trap, <span style="color:var(--s1)">&#9650;</span> a buy</span><span class="lg"><span class="sw" style="background:var(--s2)"></span>sell trap, <span style="color:var(--s2)">&#9660;</span> a sell</span><span class="lg">dashed: the anchor</span>';
   }
 
@@ -501,6 +582,8 @@
     $('s-win').addEventListener('change', (e) => { S.win = +e.target.value; render(); });
     $('c-trades').addEventListener('change', (e) => { S.tradesOnly = e.target.checked; render(); });
     $('tabledet').addEventListener('toggle', () => render());
+    $('scoredet').addEventListener('toggle', () => render());
+    $('r-end').addEventListener('change', () => render()); $('r-day').addEventListener('change', () => render());
     $('b-tour').addEventListener('click', () => { S.tourOn = !S.tourOn; render(); });
     $('t-prev').addEventListener('click', () => goTour(S.tourIdx - 1));
     $('t-next').addEventListener('click', () => goTour(S.tourIdx + 1));

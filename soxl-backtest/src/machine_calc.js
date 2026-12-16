@@ -150,7 +150,31 @@ function buildMachine(bars, cfg) {
     buys: reg.filter((f) => f.side === 'buy').length, sells: reg.filter((f) => f.side === 'sell').length, bars: n,
   };
 
-  return { bars, config: c, res, days, atr, tr, n, w, plan, detail, moments: findMoments(), nextTrade, tradeDays, summary, scaleAt };
+  // ---- the race: the machine against doing nothing ----
+  // Same start, same prices, same opening convention as the engine's benchmarks (engine.buyAndHold / staticSplit).
+  const split = E.staticSplit(bars, c);
+  const eq = { machine: days.map((d) => d.equity), account: days.map((d) => d.equityExBanked), hold: bh.map((d) => d.equity), split: split.map((d) => d.equity) };
+  const dayMs = (a, b) => (Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000;
+  const years = Math.max(1e-9, dayMs(bars[0].date, bars[n - 1].date) / 365.25);
+  // Peak-to-trough on a value series; like src/metrics.js the starting capital counts as the first peak.
+  function stat(vals, upTo) {
+    const m = upTo === undefined ? n - 1 : upTo, base = c.capital;
+    let peak = base, peakI = -1, depth = 0, ddPeak = -1, ddTrough = 0, hi = { v: -Infinity, i: 0 }, lo = { v: Infinity, i: 0 };
+    for (let i = 0; i <= m; i++) {
+      const v = vals[i];
+      if (v > peak) { peak = v; peakI = i; }
+      if (v / peak - 1 < depth) { depth = v / peak - 1; ddPeak = peakI; ddTrough = i; }
+      if (v > hi.v) hi = { v, i }; if (v < lo.v) lo = { v, i };
+    }
+    const yrs = Math.max(1e-9, dayMs(bars[0].date, bars[m].date) / 365.25);
+    return { final: vals[m], multiple: vals[m] / base, cagr: m > 0 ? Math.pow(vals[m] / base, 1 / yrs) - 1 : 0, maxDD: depth, ddPeak, ddTrough, high: hi, low: lo };
+  }
+  const race = { eq, years, stat, yearEnds: [] };
+  race.aheadDays = eq.machine.filter((v, i) => v > eq.hold[i]).length;
+  race.lastAhead = (() => { for (let i = n - 1; i >= 0; i--) if (eq.machine[i] > eq.hold[i]) return i; return -1; })();
+  for (let i = 0; i < n; i++) if (i === n - 1 || bars[i + 1].date.slice(0, 4) !== bars[i].date.slice(0, 4)) race.yearEnds.push({ i, date: bars[i].date, machine: eq.machine[i], hold: eq.hold[i], split: eq.split[i] });
+
+  return { bars, config: c, res, days, atr, tr, n, w, plan, detail, moments: findMoments(), nextTrade, tradeDays, summary, scaleAt, race };
 }
 
 module.exports = { buildMachine };

@@ -91,9 +91,21 @@ noscript{display:block;background:var(--warnbg);color:var(--warnink);padding:10p
 #tip .tipdate b{font-weight:600}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 #tip .tipextra{margin-top:4px;color:var(--ink2)}
+.vs{margin:2px 0 4px;font-size:13px;color:var(--ink2)}.vs b{color:var(--ink);font-weight:600}.vs a{color:var(--s1)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px;margin:8px 0}
+.tile{border:1px solid var(--ring);border-radius:10px;padding:10px 12px;background:var(--surface)}
+.tile .nm{display:flex;align-items:center;gap:7px;font-weight:600;font-size:13px}
+.tile .big{font-size:28px;font-weight:650;margin:2px 0;font-variant-numeric:tabular-nums}
+.tile .sm{color:var(--ink2);font-size:12.5px;margin-top:2px}
+.sw{display:inline-block;width:12px;height:12px;border-radius:2px;flex:none}.sw.dash{background:none;border-top:2px dashed var(--ink2);height:0;width:16px;border-radius:0}
+.ln{fill:none;stroke-linejoin:round;stroke-linecap:round}.ln-m{stroke:var(--s3);stroke-width:2}.ln-h{stroke:var(--s4);stroke-width:2}.ln-s{stroke:var(--ink2);stroke-width:1.6;stroke-dasharray:5 4}
+.sc-here{stroke:var(--ink2);stroke-width:1}.dot-m{fill:var(--s3)}.dot-h{fill:var(--s4)}.dot-s{fill:var(--ink2)}.dot-m,.dot-h,.dot-s{stroke:var(--surface);stroke-width:2}
+.sc-lbl{font-size:11.5px;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--surface);stroke-width:3px;font-variant-numeric:tabular-nums}
+.facts{margin:8px 0;padding-left:20px}.facts li{margin:4px 0}
+.why{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:10px 0}.why>div{background:var(--band);border-radius:8px;padding:8px 12px;font-size:13px}.why .wh{display:block;font-weight:600;margin-bottom:2px}
 `;
 
-function buildMachineHtml({ title, banner, bars, cfg, generatedAt, dataLabel }) {
+function buildMachineHtml({ title, banner, bars, cfg, generatedAt, dataLabel, facts }) {
   const safe = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
   const barsCompact = bars.map((b) => [b.date, b.open, b.high, b.low, b.close, b.shareScale === undefined ? 1 : b.shareScale]);
   const bundle = `var __mods={};function __def(n,f){var m={exports:{}};f(m,m.exports,function(r){return __mods[r.replace('./','')];});__mods[n]=m.exports;}
@@ -115,7 +127,7 @@ ${banner ? `<div class="banner" role="note"><b>Read first.</b> ${esc(banner)}</d
 <div class="arrow">part of each sale &rarr;<br>(only if the reserve is healthy)</div>
 <div class="bk"><b><i style="background:var(--s5)"></i>Income</b><span>moved out of the account, earns 0%</span></div>
 </div>
-<p class="hint">New here? Press <b>Step &rsaquo;</b> in the bar below (or the right-arrow key). Each press moves the machine one stage of one day. The guided tour jumps to the days where each rule shows itself.</p>
+<p class="hint">Want the verdict first? Jump to the <a href="#score">scoreboard: the machine vs just buying and holding</a>. New here? Press <b>Step &rsaquo;</b> in the bar below (or the right-arrow key). Each press moves the machine one stage of one day. The guided tour jumps to the days where each rule shows itself.</p>
 </section>
 
 <section class="card ctrl" id="ctrl" aria-label="controls">
@@ -151,7 +163,8 @@ ${banner ? `<div class="banner" role="note"><b>Read first.</b> ${esc(banner)}</d
 
 <section class="card" id="daycard" aria-labelledby="dayhead"><div class="dayhead"><h2 id="dayhead"></h2><span class="meta" id="daymeta"></span></div>
 <div class="phases" id="phases" role="group" aria-label="Part of the day"></div>
-<p class="summary" id="summary"></p></section>
+<p class="summary" id="summary"></p>
+<p class="vs" id="vs"></p></section>
 
 <div class="flow" id="flow">
 <section class="stage" id="st1"></section><section class="stage" id="st2"></section><section class="stage" id="st3"></section>
@@ -165,6 +178,19 @@ ${banner ? `<div class="banner" role="note"><b>Read first.</b> ${esc(banner)}</d
 <details id="tabledet"><summary>Show these numbers as a table</summary><div class="tw" id="tbl-window"></div></details></section>
 
 <section class="card books" id="books"><h2>The books</h2><p class="note">What the machine owned before the day, and after it.</p><div id="booksbody"></div></section>
+
+<section class="card" id="score"><h2>Scoreboard: the machine vs just holding</h2>
+<p class="lead" style="margin-top:0">The simplest alternative to all of this: put the whole $100 into SOXL on day one and <b>never touch it</b>. Same start date, same prices, no rules, no cash, no trades. This card runs that side by side with the machine (and with a third control: the same $50 shares + $50 cash split, also never traded).</p>
+<div class="crow"><span class="hint">Show values</span><label class="chk"><input type="radio" name="asof" id="r-end" value="end" checked> at the end of the data</label><label class="chk"><input type="radio" name="asof" id="r-day" value="day"> on the day I am viewing above</label></div>
+<div class="tiles" id="tiles"></div>
+<div class="legend" id="scorelegend"></div>
+<div id="scorechart"></div>
+<p class="note" id="scorenote"></p>
+<ul class="facts" id="scorefacts"></ul>
+<div class="why" id="scorewhy"></div>
+<p class="hint" id="scorebt"></p>
+<details id="scoredet"><summary>Show year-end values as a table</summary><div class="tw" id="scoretable"></div></details>
+</section>
 
 <section class="card" id="logcard"><h2>The last few days</h2><label class="chk"><input id="c-trades" type="checkbox"> Only days with a trade</label><div class="tw" id="logbody"></div></section>
 
@@ -214,7 +240,7 @@ ${banner ? `<div class="banner" role="note"><b>Read first.</b> ${esc(banner)}</d
 
 <footer>Price-only model of the card's rules; see SPEC.md and report.md. Not financial advice. The price data is provisional, see the note at the top. This file contains the price history and the engine it runs, so it works offline.</footer>
 </main><div id="tip" role="status"></div>
-<script>window.__BARS__=${safe(barsCompact)};window.__CFG__=${safe(cfg || {})};</script>
+<script>window.__BARS__=${safe(barsCompact)};window.__CFG__=${safe(cfg || {})};window.__FACTS__=${safe(facts || null)};</script>
 <script>${bundle}</script><script>${read('machine_client.js')}</script></body></html>`;
 }
 
