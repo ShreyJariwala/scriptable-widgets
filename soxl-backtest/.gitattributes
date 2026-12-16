@@ -1,0 +1,3 @@
+# Price data is hashed byte for byte (data/inputs.lock.json). Never let git change line endings on it,
+# or a Windows checkout would no longer match the pinned SHA-256.
+data/** -text

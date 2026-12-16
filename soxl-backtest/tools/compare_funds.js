@@ -8,9 +8,16 @@ const path = require('path');
 const { parseCsv, validateBars, toBars } = require('../src/data');
 const { studyFund, crossFund, machineVariants } = require('../src/study');
 const { pct, usd, table } = require('../src/report');
+const { loadLock, verifyFile, engineVersion, describeEngine } = require('../src/lock');
 
-function loadFund(spec) {
+// Each fund file is checked against data/inputs.lock.json. A file that differs from its pinned copy is refused
+// unless allowDataChange is set, and the study records the hash and pin status of every input it read.
+function loadFund(spec, { lock = loadLock(), allowDataChange = false } = {}) {
   const [file, symbol] = spec.split(':');
+  const ver = verifyFile(path.resolve(file), lock);
+  if (ver.status === 'mismatch' && !allowDataChange) {
+    throw new Error(`${file} is not the file that was pinned (${ver.lockFile} expects ${ver.expected.slice(0, 12)}…, this file is ${ver.actual.slice(0, 12)}…). Restore it with git checkout -- ${ver.key}, run node tools/lock_inputs.js if the change is intended, or pass --allow-data-change.`);
+  }
   const text = fs.readFileSync(path.resolve(file), 'utf8');
   const parsed = parseCsv(text);
   if (parsed.rejected.length) throw new Error(`${file}: ${parsed.rejected.length} unparseable lines`);
@@ -18,18 +25,26 @@ function loadFund(spec) {
   if (val.errors.length) throw new Error(`${file}: ${val.errors.length} validation errors (e.g. ${val.errors[0].date} ${val.errors[0].code})`);
   const logPath = path.resolve(file).replace(/\.csv$/, '.build_log.json');
   const log = fs.existsSync(logPath) ? JSON.parse(fs.readFileSync(logPath, 'utf8')) : null;
-  return { symbol: symbol || path.basename(file, '.csv'), bars: toBars(parsed.rows), file, caveats: (log && log.caveats) || [], sources: log ? log.sources.map((s) => s.name) : [] };
+  return { symbol: symbol || path.basename(file, '.csv'), bars: toBars(parsed.rows), file, sha256: ver.actual, pin: ver.status, caveats: (log && log.caveats) || [], sources: log ? log.sources.map((s) => s.name) : [] };
 }
 
 const x = (v, d = 0) => (Number.isFinite(v) ? `${(v * 100).toFixed(d)}%` : 'n/a');
 
-function buildReport(funds, byFund, cross, generatedAt) {
+function buildReport(funds, byFund, cross, generatedAt, engine) {
   const out = [];
   out.push('# Cross-fund study: the machine, compounding versions of it, and plain controls');
   out.push('');
   out.push(`Generated ${generatedAt}. **Prices only** (Close, split-adjusted; no dividends), **no fees or taxes**, cash earns **0%**, one fresh $100 on each fund's first day. All data is from Yahoo alone (an aggregator): treat every number as provisional. See \`data/build_*.json\` for each fund's caveats.`);
   out.push('');
   out.push('Funds: ' + funds.map((f) => `**${f.symbol}** ${f.bars[0].date} to ${f.bars[f.bars.length - 1].date}`).join(', ') + '.');
+  out.push('');
+  out.push('## Inputs');
+  out.push('');
+  out.push('Each fund\'s clean CSV is stored in this repository and pinned by SHA-256 in `data/inputs.lock.json`. "Pinned" means the bytes read for this study are exactly the pinned ones.');
+  out.push('');
+  out.push(table(['Fund', 'File', 'Bars', 'SHA-256', 'Pinned'], funds.map((f) => [f.symbol, `\`${f.file}\``, String(f.bars.length), `\`${f.sha256}\``, f.pin === 'locked' ? 'yes' : f.pin === 'mismatch' ? '**NO: differs from the pinned file**' : f.pin === 'unlisted' ? '**NO: not in the lock**' : 'no lock file'])));
+  out.push('');
+  out.push(`Engine: ${describeEngine(engine)}. Variant settings are listed below and in \`summary.json\`.`);
   out.push('');
   out.push('## What was tested');
   out.push('');
@@ -70,17 +85,21 @@ if (require.main === module) {
   const a = process.argv.slice(2);
   const oi = a.indexOf('--out');
   const outDir = path.resolve(oi >= 0 ? a[oi + 1] : 'results/fund-comparison');
+  const allowDataChange = a.includes('--allow-data-change');
   const specs = a.filter((v, i) => !v.startsWith('--') && !(i > 0 && a[i - 1] === '--out'));
   if (specs.length < 2) { console.error('usage: node tools/compare_funds.js [--out dir] file.csv:SYMBOL file.csv:SYMBOL ...'); process.exit(1); }
   const t0 = Date.now();
-  const funds = specs.map(loadFund);
+  const lock = loadLock();
+  let funds;
+  try { funds = specs.map((sp) => loadFund(sp, { lock, allowDataChange })); } catch (e) { console.error(e.message); process.exit(1); }
+  const engine = engineVersion();
   const byFund = {};
   for (const f of funds) byFund[f.symbol] = studyFund(f.bars);
   const cross = crossFund(byFund);
   fs.mkdirSync(outDir, { recursive: true });
   const generatedAt = new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC';
-  fs.writeFileSync(path.join(outDir, 'report.md'), buildReport(funds, byFund, cross, generatedAt));
-  fs.writeFileSync(path.join(outDir, 'summary.json'), JSON.stringify({ generatedAt, funds: funds.map((f) => ({ symbol: f.symbol, file: f.file, first: f.bars[0].date, last: f.bars[f.bars.length - 1].date, bars: f.bars.length, caveats: f.caveats })), variants: machineVariants().map((v) => ({ id: v.id, label: v.label, cfg: v.cfg })), byFund, cross }, null, 2));
+  fs.writeFileSync(path.join(outDir, 'report.md'), buildReport(funds, byFund, cross, generatedAt, engine));
+  fs.writeFileSync(path.join(outDir, 'summary.json'), JSON.stringify({ generatedAt, engine, funds: funds.map((f) => ({ symbol: f.symbol, file: f.file, sha256: f.sha256, pinned: f.pin, first: f.bars[0].date, last: f.bars[f.bars.length - 1].date, bars: f.bars.length, caveats: f.caveats })), variants: machineVariants().map((v) => ({ id: v.id, label: v.label, cfg: v.cfg })), byFund, cross }, null, 2));
   console.log(`wrote ${outDir} (${funds.length} funds, ${((Date.now() - t0) / 1000).toFixed(1)}s)`);
 }
 

@@ -1,0 +1,181 @@
+{
+  "format": 1,
+  "about": [
+    "SHA-256 of every price file the model is allowed to read, with where each one came from.",
+    "A run compares the file it loads against this list and records the answer in its report and summary.json.",
+    "If a file here changes, the change shows up in git as a change to this file. Do not edit it by hand: run node tools/lock_inputs.js.",
+    "Names under builtFrom that are not keys of \"files\" (the Nasdaq download behind SOXL) are recorded by hash only; the file itself is not stored here."
+  ],
+  "files": {
+    "data/clean/qqq_daily.csv": {
+      "kind": "clean",
+      "sha256": "f56c3b8b197c98e58164f58425c5053ff2165571fff484bc82f14bada2945360",
+      "bytes": 257052,
+      "rows": 4217,
+      "first": "2010-03-11",
+      "last": "2026-12-14",
+      "builtFrom": [
+        {
+          "name": "yahoo",
+          "role": "primary",
+          "file": "data/raw/yahoo_qqq_daily_20100311_20261216.csv",
+          "sha256": "6c2940cafd4077d8f15eccf5201f55d3dc1a3084efb3d72893badef844bdeb0c"
+        }
+      ],
+      "record": "data/clean/qqq_daily.build_log.json"
+    },
+    "data/clean/soxl_daily.csv": {
+      "kind": "clean",
+      "sha256": "947cd3ea42acf667571f4a380d194d1342a0fe4a3afe6f443d66adf46def493b",
+      "bytes": 214995,
+      "rows": 4218,
+      "first": "2010-03-11",
+      "last": "2026-12-15",
+      "builtFrom": [
+        {
+          "name": "nasdaq",
+          "role": "primary",
+          "file": "data/raw/nasdaq_soxl_10y_HistoricalData_1797394479826.csv",
+          "sha256": "0b138ccd14d43e28677fa03ed8525a158b31400c19a4054d43d7482f0c0deb1c"
+        },
+        {
+          "name": "yahoo",
+          "role": "fill+repair",
+          "file": "data/raw/yahoo_soxl_daily_20100311_20261216.csv",
+          "sha256": "80aac618fc798dc98fe2aeeb8ac804c97627ef78b1560c9f8a1e96b0051859ea"
+        }
+      ],
+      "record": "data/clean/soxl_daily.build_log.json"
+    },
+    "data/clean/soxx_daily.csv": {
+      "kind": "clean",
+      "sha256": "6ddc8cc60c31a2d79b39f3ec9d2f0629db5cfa1c1aded1efb701e0188b0dfc8a",
+      "bytes": 247810,
+      "rows": 4217,
+      "first": "2010-03-11",
+      "last": "2026-12-14",
+      "builtFrom": [
+        {
+          "name": "yahoo",
+          "role": "primary",
+          "file": "data/raw/yahoo_soxx_daily_20100311_20261216.csv",
+          "sha256": "ba09116a0492a2185843ae3219309d2f84cf2c7bf39ab7df4fa41abbd0b5cc0a"
+        }
+      ],
+      "record": "data/clean/soxx_daily.build_log.json"
+    },
+    "data/clean/tqqq_daily.csv": {
+      "kind": "clean",
+      "sha256": "e7f40b9d2ecbd6cfc943015e8ca5b3cf339a6163ed32d1cf04aa7e68bb38dfed",
+      "bytes": 239977,
+      "rows": 4217,
+      "first": "2010-03-11",
+      "last": "2026-12-14",
+      "builtFrom": [
+        {
+          "name": "yahoo",
+          "role": "primary",
+          "file": "data/raw/yahoo_tqqq_daily_20100311_20261216.csv",
+          "sha256": "1734aae4821c4830505751b79c2b8399f2fa4d529d2333771ff63b32d96502a9"
+        }
+      ],
+      "record": "data/clean/tqqq_daily.build_log.json"
+    },
+    "data/raw/yahoo_qqq_chart_20100311_20261216.json": {
+      "kind": "raw-original",
+      "sha256": "2e66f810d28f575a935011bb957b6303be7288b77a62ab876958b38e7060fe7b",
+      "bytes": 464647,
+      "origin": {
+        "url": "https://query1.finance.yahoo.com/v8/finance/chart/QQQ?period1=1268265600&period2=1797465600&interval=1d&events=div%7Csplit&includeAdjustedClose=true",
+        "retrievedAt": "2026-12-16T06:11:34.116Z",
+        "httpStatus": 200,
+        "record": "data/raw/yahoo_qqq_chart_20100311_20261216.json.meta.json"
+      }
+    },
+    "data/raw/yahoo_qqq_daily_20100311_20261216.csv": {
+      "kind": "raw-converted",
+      "sha256": "6c2940cafd4077d8f15eccf5201f55d3dc1a3084efb3d72893badef844bdeb0c",
+      "bytes": 301535,
+      "rows": 4217,
+      "first": "2010-03-11",
+      "last": "2026-12-14",
+      "convertedFrom": {
+        "file": "data/raw/yahoo_qqq_chart_20100311_20261216.json",
+        "sha256": "2e66f810d28f575a935011bb957b6303be7288b77a62ab876958b38e7060fe7b",
+        "record": "data/raw/yahoo_qqq_daily_20100311_20261216.csv.convert.json"
+      }
+    },
+    "data/raw/yahoo_soxl_chart_20100311_20261216.json": {
+      "kind": "raw-original",
+      "sha256": "d0d8fd882f5b73acbfa864a9dfc4f32f25067a0baf2bdfbac67a450fa3186be3",
+      "bytes": 473180,
+      "origin": {
+        "url": "https://query1.finance.yahoo.com/v8/finance/chart/SOXL?period1=1268265600&period2=1797465600&interval=1d&events=div%7Csplit&includeAdjustedClose=true",
+        "retrievedAt": "2026-12-16T04:51:42.495Z",
+        "httpStatus": 200,
+        "record": "data/raw/yahoo_soxl_chart_20100311_20261216.json.meta.json"
+      }
+    },
+    "data/raw/yahoo_soxl_daily_20100311_20261216.csv": {
+      "kind": "raw-converted",
+      "sha256": "80aac618fc798dc98fe2aeeb8ac804c97627ef78b1560c9f8a1e96b0051859ea",
+      "bytes": 261337,
+      "rows": 4217,
+      "first": "2010-03-11",
+      "last": "2026-12-14",
+      "convertedFrom": {
+        "file": "data/raw/yahoo_soxl_chart_20100311_20261216.json",
+        "sha256": "d0d8fd882f5b73acbfa864a9dfc4f32f25067a0baf2bdfbac67a450fa3186be3",
+        "record": "data/raw/yahoo_soxl_daily_20100311_20261216.csv.convert.json"
+      }
+    },
+    "data/raw/yahoo_soxx_chart_20100311_20261216.json": {
+      "kind": "raw-original",
+      "sha256": "e2a19993babd2c69895dfff31a6edd4fe8b4bdb1c3fb0bc5cfc7a1f1b986f0b0",
+      "bytes": 468723,
+      "origin": {
+        "url": "https://query1.finance.yahoo.com/v8/finance/chart/SOXX?period1=1268265600&period2=1797465600&interval=1d&events=div%7Csplit&includeAdjustedClose=true",
+        "retrievedAt": "2026-12-16T06:11:33.839Z",
+        "httpStatus": 200,
+        "record": "data/raw/yahoo_soxx_chart_20100311_20261216.json.meta.json"
+      }
+    },
+    "data/raw/yahoo_soxx_daily_20100311_20261216.csv": {
+      "kind": "raw-converted",
+      "sha256": "ba09116a0492a2185843ae3219309d2f84cf2c7bf39ab7df4fa41abbd0b5cc0a",
+      "bytes": 279759,
+      "rows": 4217,
+      "first": "2010-03-11",
+      "last": "2026-12-14",
+      "convertedFrom": {
+        "file": "data/raw/yahoo_soxx_chart_20100311_20261216.json",
+        "sha256": "e2a19993babd2c69895dfff31a6edd4fe8b4bdb1c3fb0bc5cfc7a1f1b986f0b0",
+        "record": "data/raw/yahoo_soxx_daily_20100311_20261216.csv.convert.json"
+      }
+    },
+    "data/raw/yahoo_tqqq_chart_20100311_20261216.json": {
+      "kind": "raw-original",
+      "sha256": "7e179ec3d5633d297db58d566528bdd3c3b107aebf56ecd31d95e7719d6eef4f",
+      "bytes": 476060,
+      "origin": {
+        "url": "https://query1.finance.yahoo.com/v8/finance/chart/TQQQ?period1=1268265600&period2=1797465600&interval=1d&events=div%7Csplit&includeAdjustedClose=true",
+        "retrievedAt": "2026-12-16T06:11:34.384Z",
+        "httpStatus": 200,
+        "record": "data/raw/yahoo_tqqq_chart_20100311_20261216.json.meta.json"
+      }
+    },
+    "data/raw/yahoo_tqqq_daily_20100311_20261216.csv": {
+      "kind": "raw-converted",
+      "sha256": "1734aae4821c4830505751b79c2b8399f2fa4d529d2333771ff63b32d96502a9",
+      "bytes": 268014,
+      "rows": 4217,
+      "first": "2010-03-11",
+      "last": "2026-12-14",
+      "convertedFrom": {
+        "file": "data/raw/yahoo_tqqq_chart_20100311_20261216.json",
+        "sha256": "7e179ec3d5633d297db58d566528bdd3c3b107aebf56ecd31d95e7719d6eef4f",
+        "record": "data/raw/yahoo_tqqq_daily_20100311_20261216.csv.convert.json"
+      }
+    }
+  }
+}

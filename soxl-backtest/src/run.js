@@ -10,6 +10,7 @@ const path = require('path');
 const { runBacktest, buyAndHold, staticSplit, cashBenchmark, resolveConfig } = require('./engine');
 const { computeMetrics, strategyStats } = require('./metrics');
 const { parseCsv, validateBars, toBars } = require('./data');
+const { loadLock, verifyFile, engineVersion, describeEngine, describeVerification } = require('./lock');
 const { runGrid, oneAtATime, gridSummary } = require('./sensitivity');
 const { rollingWindows, rollingSummary, stressTable } = require('./rolling');
 const { buildReport, usd, pct, table } = require('./report');
@@ -59,11 +60,24 @@ function shareBasis(log) {
   return `Prices are on today's share basis. Whole-share rounding and the 30-share rule count real shares held on each date; one real share was ${parts.join(', then ')}, then 1 adjusted share.`;
 }
 
-function dataSection(args, dataInfo) {
-  if (dataInfo.synthetic) return 'Synthetic series (seeded generator in `test/synth.js`). No market data was used.';
+// Every resolved parameter of this run, with the ones that differ from the defaults marked.
+function paramsSection(cfg) {
+  const def = resolveConfig({});
+  const rows = Object.keys(def).filter((k) => k !== 'eps').map((k) => {
+    const same = JSON.stringify(cfg[k]) === JSON.stringify(def[k]);
+    return [`\`${k}\``, `\`${JSON.stringify(cfg[k])}\``, same ? 'default' : `**CHANGED** (default \`${JSON.stringify(def[k])}\`)`];
+  });
+  return ['**Parameters this run used** (all of them, after defaults; also in `summary.json` under `config`)', '', table(['Parameter', 'Value', 'Versus default'], rows)].join('\n');
+}
+
+function dataSection(args, dataInfo, cfg) {
+  const params = paramsSection(cfg);
+  const engine = ['**Engine**', '', table(['Item', 'Value'], [['Code version', describeEngine(dataInfo.engine)], ['Spec', '`SPEC.md` in the same commit defines every rule the engine applies']])].join('\n');
+  if (dataInfo.synthetic) return ['Synthetic series (seeded generator in `test/synth.js`). No market data was used.', '', engine, '', params].join('\n');
   const L = [];
   L.push(table(['Item', 'Value'], [
     ['Clean file', `\`${dataInfo.file}\``], ['SHA-256', `\`${dataInfo.sha256}\``],
+    ['Pinned in this repository', describeVerification(dataInfo.lock).text],
     ['Rows / range', `${dataInfo.rows} / ${dataInfo.first} to ${dataInfo.last}`],
     ['Validation errors / warnings (this run)', `${dataInfo.errors} / ${dataInfo.warnings}`],
     ...(shareBasis(dataInfo.buildLog) ? [['Share basis', shareBasis(dataInfo.buildLog)]] : []),
@@ -78,6 +92,7 @@ function dataSection(args, dataInfo) {
     if (log.dataNotes && log.dataNotes.length) L.push('', '**What was checked**', '', ...log.dataNotes.map((c) => `- ${c}`));
     for (const rec of log.reconciliations) L.push('', `**Reconciliation: ${rec.source} (${rec.role}) vs ${rec.against}**`, '', '```', rec.text, '```');
   } else L.push('', 'No build log found next to the data file, so source provenance is not recorded in this report.');
+  L.push('', engine, '', params);
   return L.join('\n');
 }
 
@@ -109,6 +124,13 @@ function main(argv) {
     if (!args.data || args.data === true) throw new Error('pass --data <clean csv> or --synthetic');
     const file = path.resolve(args.data);
     const text = fs.readFileSync(file, 'utf8');
+    if (args.lock === true) throw new Error('--lock needs a path, e.g. --lock data/inputs.lock.json');
+    const lock = loadLock(args.lock);
+    if (args.lock && !lock) throw new Error(`--lock ${args.lock}: no such file`);
+    const ver = verifyFile(file, lock);
+    if (ver.status === 'mismatch' && !args['allow-data-change']) {
+      throw new Error(`${path.relative(process.cwd(), file)} is not the file that was pinned.\n  ${ver.lockFile} expects SHA-256 ${ver.expected}\n  this file is           SHA-256 ${ver.actual}\nIf it was edited by accident, restore it:  git checkout -- ${ver.key}\nIf the change is intended (new or rebuilt data), run  node tools/lock_inputs.js  and commit the new lock, or rerun with --allow-data-change to use it unpinned once.`);
+    }
     const parsed = parseCsv(text);
     if (parsed.rejected.length) throw new Error(`${parsed.rejected.length} unparseable lines in ${file}, e.g. line ${parsed.rejected[0].line}`);
     const val = validateBars(parsed.rows, { calendar: true });
@@ -122,6 +144,7 @@ function main(argv) {
     dataInfo = {
       file: path.relative(process.cwd(), file), sha256: require('./data').sha256File(file), rows: bars.length, first: bars[0].date, last: bars[bars.length - 1].date,
       errors: val.errors.length, warnings: val.warnings.length, buildLog: fs.existsSync(logPath) ? JSON.parse(fs.readFileSync(logPath, 'utf8')) : null,
+      lock: { status: ver.status, key: ver.key || null, lockFile: ver.lockFile || null, expected: ver.expected || null, actual: ver.actual },
     };
     title = `Core-position strategy on ${symbol} daily history`;
     const notes = [];
@@ -132,10 +155,13 @@ function main(argv) {
     for (const c of (log && log.caveats) || []) notes.push(c.replace(/\.$/, ''));
     if (!log || (!(log.caveats && log.caveats.length) && log.sources.every((s) => s.splitsApplied.length === 0))) notes.push('the vendor\'s split adjustment of older prices is unverified');
     if (bars[0].date > '2010-03-11') notes.push(`history starts ${bars[0].date}, not 2010-03-11`);
+    if (ver.status === 'mismatch') notes.push(`this file differs from the pinned copy in ${ver.lockFile}, so its content is not what the repository records (run with --allow-data-change)`);
+    if (ver.status === 'unlisted') notes.push(`this file is not listed in ${ver.lockFile}, so nothing in the repository pins its content`);
     if (notes.length) banner = `PROVISIONAL RESULT: ${notes.join('; ')}.`;
     outDir = path.resolve(args.out || path.join('out', symbol.toLowerCase()));
   }
   fs.mkdirSync(outDir, { recursive: true });
+  dataInfo.engine = engineVersion();
 
   const cfg = resolveConfig(baseCfg);
   const t0 = Date.now();
@@ -172,11 +198,11 @@ function main(argv) {
 
   const report = buildReport({
     symbol, title, banner, generatedAt: new Date().toISOString(), series, stats, stress, fillTable, oat, gridSummary: gsum,
-    rollingSummary: rsum, dataSection: dataSection(args, dataInfo), caveats: CAVEATS.map((c) => c.split('SOXL').join(symbol)),
+    rollingSummary: rsum, dataSection: dataSection(args, dataInfo, cfg), caveats: CAVEATS.map((c) => c.split('SOXL').join(symbol)),
   });
   fs.writeFileSync(path.join(outDir, 'report.md'), report);
 
-  const dataLabel = dataInfo.synthetic ? 'SYNTHETIC data, not SOXL' : `${symbol} daily, ${bars[0].date} to ${bars[bars.length - 1].date}, ${bars.length} trading days`;
+  const dataLabel = dataInfo.synthetic ? 'SYNTHETIC data, not SOXL' : `${symbol} daily, ${bars[0].date} to ${bars[bars.length - 1].date}, ${bars.length} trading days, input ${describeVerification(dataInfo.lock).tag} (sha256 ${dataInfo.sha256.slice(0, 10)})`;
   fs.writeFileSync(path.join(outDir, 'chart.html'), buildChartHtml({ symbol, title, banner, bars, res, bh, st, series, stress, generatedAt: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', dataLabel }));
   fs.writeFileSync(path.join(outDir, 'invest100.html'), buildInvestHtml({ symbol, title: `If you put $${cfg.capital} in on ${bars[0].date}`, banner, bars, cfg: baseCfg, generatedAt: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', dataLabel }));
   fs.writeFileSync(path.join(outDir, 'machine.html'), buildMachineHtml({ symbol, title: `The machine room: ${bars[0].date} to ${bars[bars.length - 1].date}`, banner, bars, cfg: baseCfg, generatedAt: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', dataLabel,
@@ -193,7 +219,7 @@ function main(argv) {
   writeCsv(path.join(outDir, 'sensitivity_one_at_a_time.csv'), oat);
   writeCsv(path.join(outDir, 'rolling_windows.csv'), roll, ['horizon', 'start', 'end', 'strategy', 'buyHold', 'staticSplit', 'strategyExBanked', 'ddStrategy', 'ddBuyHold', 'ddStatic', 'minHealth', 'banked']);
   fs.writeFileSync(path.join(outDir, 'summary.json'), JSON.stringify({
-    synthetic: !!dataInfo.synthetic, config: cfg, data: { ...dataInfo, buildLog: undefined }, series: series.map((s) => ({ name: s.name, ...s.m })),
+    synthetic: !!dataInfo.synthetic, config: cfg, engine: dataInfo.engine, data: { ...dataInfo, engine: undefined, buildLog: undefined }, series: series.map((s) => ({ name: s.name, ...s.m })),
     stats, stress, gridSummary: { ...gsum, worstRun: gsum.worstRun && gsum.worstRun.cfg, bestRun: gsum.bestRun && gsum.bestRun.cfg }, rolling: rsum,
   }, null, 2));
 

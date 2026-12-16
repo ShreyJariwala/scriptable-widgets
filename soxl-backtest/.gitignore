@@ -1,8 +1,11 @@
 out/
 node_modules/
-# vendor price files are not redistributed; build.json and *.build_log.json record their SHA-256
+# Price data stored in this repo (pinned by SHA-256 in data/inputs.lock.json): Yahoo originals, the CSVs
+# converted from them, and the clean CSVs the model reads. Any other vendor file (the Nasdaq download)
+# stays local; its hash is in the build log.
 data/raw/*.csv
 data/raw/*.json
 !data/raw/*.meta.json
 !data/raw/*.convert.json
-data/clean/*.csv
+!data/raw/yahoo_*_chart_*.json
+!data/raw/yahoo_*_daily_*.csv
