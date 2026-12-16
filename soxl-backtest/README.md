@@ -28,7 +28,7 @@ backtest's own per-day step), and `test/live.test.js` checks that tomorrow's pla
 ## Run it
 
 ```bash
-npm test                                   # 158 tests, about 30 seconds
+npm test                                   # 159 tests, about 30 seconds
 
 # 1. put raw CSVs in data/raw/, copy data/build.example.json to data/build.json, fill it in
 node tools/fetch.js <url> data/raw/<file>.csv --source <name>      # optional: records URL, time, hash

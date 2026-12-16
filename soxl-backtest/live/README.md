@@ -13,6 +13,8 @@ Tomorrow, place two day limit orders:
   Anchor $44.734, ATR $6.513 (21.2% of price), reserve health 20%.
 
 Account: 1.1177 sh ($34.33) + cash $9.93 = $44.26; income taken out $0.00; total $44.26.
+Since 2026-10-01: -55.7% ($100.00 became $44.26). Worst fall -58.1%. Last session -7.09%.
+Buy and hold over the same days: -79.3% ($20.67), worst fall -81.4%. The plan is +114.1% against holding.
 ```
 
 **What it does not do.** It never places an order. It has no broker connection and asks for no login or key. You place
@@ -65,8 +67,17 @@ Then:
 1. Open `CorePlan` in Scriptable. First run asks for the symbol, start date, total money, how much starts in shares,
    which version of the strategy (the card, or a compounding version) and whether your broker sells fractions. Change
    them later under **Settings**.
-2. Add a Scriptable widget (small, medium, large or Lock Screen) and choose `CorePlan`. It shows tomorrow's two orders
-   and the paper account. If Yahoo is unreachable it shows the last good result marked OLD.
+2. Add a Scriptable widget (small, medium, large or Lock Screen) and choose `CorePlan`. It shows **how the plan is
+   performing** and tomorrow's two orders. If Yahoo is unreachable it shows the last good result marked OLD.
+   - **Small:** total value, return since the start, and how far ahead of or behind simply holding it is.
+   - **Medium:** the same plus the worst fall, and a chart of the plan against buy and hold.
+   - **Large:** all of that with a bigger chart, the yearly rate once there is a year of history, the last session, income
+     taken out, recent fills and warnings.
+   - **Lock Screen:** one line of return against hold, and the two orders.
+   Direction is shown with a symbol and a sign (▲ +12.3%, ▼ -5.2%), not by colour alone. Performance counts income already
+   taken out of the account, so the plan and buy and hold are compared on the same money. The chart has a log scale, so equal
+   distances are equal percentage moves; the hairline is your starting money. Tap the widget for the same numbers in
+   the app, with the chart and the full list.
 3. **Daily notification without any server:** Shortcuts > Automation > + > Time of Day > pick a time after the US close
    (in India that is the early hours of the morning; the US close is 4pm New York) > Daily > Run Script > `CorePlan`,
    with the input text `notify`. Turn off "Ask Before Running". You get one notification per new session; weekends and
@@ -129,11 +140,13 @@ Run the same thing on your own computer any time: `node live/cli.js --symbol SOX
 
 ## What was checked, and what was not
 
-Checked (`test/live.test.js`, 18 tests, plus the existing engine suites):
+Checked (`test/live.test.js`, 19 tests, plus the existing engine suites):
 
 - Tomorrow's plan equals what the backtest does the next day (limits, baseline, sizes), for every synthetic series and five
   option sets (about 3,450 plan-days), and on sampled days of the real SOXL history. Deliberately breaking the planner makes
   these fail.
+- The performance numbers (return, worst fall, the comparison with holding, last session, yearly rate) equal the engine's
+  and the repo's own `metrics.js`, and the chart's points always stay inside the picture.
 - Yahoo parsing: nulls, repeated dates, impossible bars, an unfinished session, wrong shapes and wrong types, splits.
 - The bundled files in `live/dist/` are current, need no `require`, give the same answers as the source, and pass the
   same syntax check the repo's Updater uses.

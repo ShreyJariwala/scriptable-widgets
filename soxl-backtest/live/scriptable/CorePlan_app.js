@@ -124,17 +124,77 @@ const COL = {
 }
 const money = (x) => (x < 0 ? '-' : '') + '$' + Math.abs(x).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
 
+const sgn = (x, d) => (x >= 0 ? '+' : '-') + Math.abs(x * 100).toFixed(d === undefined ? 1 : d).replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '%'
+const arrow = (x) => (x >= 0 ? '▲ ' : '▼ ') + sgn(x)
+const qtyOf = (t, x) => (t.whole ? String(Math.round(x)) : x.toFixed(4).replace(/0+$/, '').replace(/\.$/, ''))
+
 function orderLines(rep) {
   if (!rep) return []
   if (rep.status === 'notStarted') return [{ t: 'Not started', c: COL.sub }, { t: rep.firstAction.text.split(':')[0], c: COL.sub, small: true }]
   if (rep.status === 'warmup') return [{ t: `Warm-up: ${rep.warmupLeft} more session${rep.warmupLeft === 1 ? '' : 's'}`, c: COL.sub }, { t: 'No orders yet', c: COL.sub, small: true }]
   if (rep.status === 'noPosition') return [{ t: 'No position', c: COL.sub }]
   const t = rep.tomorrow
-  const q = (x) => (t.whole ? String(Math.round(x)) : x.toFixed(4).replace(/0+$/, '').replace(/\.$/, ''))
   return [
-    t.buy.qty > 0 ? { t: `BUY  ${q(t.buy.qty)} @ ${t.buy.limit.toFixed(2)}`, c: COL.buy, bold: true } : { t: 'BUY  none', c: COL.sub },
-    t.sell.qty > 0 ? { t: `SELL ${q(t.sell.qty)} @ ${t.sell.limit.toFixed(2)}`, c: COL.sell, bold: true } : { t: 'SELL none', c: COL.sub },
+    t.buy.qty > 0 ? { t: `BUY  ${qtyOf(t, t.buy.qty)} @ ${t.buy.limit.toFixed(2)}`, c: COL.buy, bold: true } : { t: 'BUY  none', c: COL.sub },
+    t.sell.qty > 0 ? { t: `SELL ${qtyOf(t, t.sell.qty)} @ ${t.sell.limit.toFixed(2)}`, c: COL.sell, bold: true } : { t: 'SELL none', c: COL.sub },
   ]
+}
+
+// How the plan is doing against just holding. Direction is shown with a symbol and a sign, not with red and green.
+function perfLines(rep) {
+  const p = rep && rep.performance
+  if (!p) return {}
+  const a = rep.account
+  return {
+    total: money(p.total),
+    since: `${arrow(p.returnPct)} since start`,
+    hold: `Hold ${arrow(p.holdReturnPct)}`,
+    versus: `${sgn(a.vsHold)} vs hold`,
+    fall: `Worst fall ${sgn(p.maxDrawdown, 0)} (hold ${sgn(p.holdMaxDrawdown, 0)})`,
+    year: p.cagr === null ? null : `${sgn(p.cagr)} a year`,
+    session: p.lastSessionPct === null ? null : `Last session ${sgn(p.lastSessionPct, 2)}`,
+  }
+}
+
+// Plan against buy and hold, both starting at the same money. Log scale, so equal distances are equal percentage moves.
+const LINE = {
+  plan: Color.dynamic(new Color('#00A888'), new Color('#00B894')),
+  hold: Color.dynamic(new Color('#D28E05'), new Color('#F2A600')),
+}
+function chartImage(perf, W, H) {
+  const dark = Device.isUsingDarkAppearance() // DrawContext does not resolve dynamic colors, so pick the set here
+  const planC = new Color(dark ? '#00B894' : '#00A888'), holdC = new Color(dark ? '#F2A600' : '#D28E05')
+  const gridC = new Color(dark ? '#3A3A3C' : '#D1D1D6')
+  const plan = perf.series.plan, hold = perf.series.hold
+  const lg = (v) => Math.log(Math.max(v, 1e-9))
+  let lo = Infinity, hi = -Infinity
+  for (const v of plan.concat(hold)) { lo = Math.min(lo, lg(v)); hi = Math.max(hi, lg(v)) }
+  if (hi - lo < 0.02) { lo -= 0.02; hi += 0.02 }
+  const pad = (hi - lo) * 0.08; lo -= pad; hi += pad
+  const L = 3, R = 3, T = 3, B = 3
+  const X = (i, n) => L + ((W - L - R) * i) / Math.max(1, n - 1)
+  const Y = (v) => T + (H - T - B) * (1 - (lg(v) - lo) / (hi - lo))
+  const dc = new DrawContext()
+  dc.size = new Size(W, H); dc.opaque = false; dc.respectScreenScale = true
+  // the starting money, as a hairline
+  const g = new Path(); g.move(new Point(L, Y(perf.capital))); g.addLine(new Point(W - R, Y(perf.capital)))
+  dc.addPath(g); dc.setStrokeColor(gridC); dc.setLineWidth(1); dc.strokePath()
+  const draw = (vals, color) => {
+    const p = new Path()
+    vals.forEach((v, i) => { const pt = new Point(X(i, vals.length), Y(v)); if (i === 0) p.move(pt); else p.addLine(pt) })
+    dc.addPath(p); dc.setStrokeColor(color); dc.setLineWidth(2); dc.strokePath()
+    const e = new Point(X(vals.length - 1, vals.length), Y(vals[vals.length - 1]))
+    dc.setFillColor(color); dc.fillEllipse(new Rect(e.x - 3, e.y - 3, 6, 6))
+  }
+  draw(hold, holdC); draw(plan, planC) // the plan on top
+  return dc.getImage()
+}
+
+function legendRow(parent, size) {
+  const row = parent.addStack(); row.centerAlignContent()
+  const item = (label, color) => { const d = row.addText('● '); d.font = Font.systemFont(size); d.textColor = color; const t = row.addText(label); t.font = Font.systemFont(size); t.textColor = COL.sub }
+  item('Plan', LINE.plan); row.addSpacer(8); item('Hold', LINE.hold); row.addSpacer(8)
+  const n = row.addText('log scale'); n.font = Font.systemFont(size - 1); n.textColor = COL.sub
 }
 
 function addLine(parent, line, size) {
@@ -142,6 +202,12 @@ function addLine(parent, line, size) {
   x.font = line.bold ? Font.boldMonospacedSystemFont(size) : Font.systemFont(line.small ? size - 2 : size)
   x.textColor = line.c || COL.ink
   x.lineLimit = 2; x.minimumScaleFactor = 0.7
+  return x
+}
+const text = (parent, t, size, color, weight) => {
+  const x = parent.addText(t)
+  x.font = weight === 'bold' ? Font.boldSystemFont(size) : weight === 'semi' ? Font.semiboldSystemFont(size) : Font.systemFont(size)
+  x.textColor = color || COL.ink; x.lineLimit = 1; x.minimumScaleFactor = 0.7
   return x
 }
 
@@ -156,43 +222,75 @@ function buildWidget(view, family) {
     const t = w.addText(view.error ? 'CorePlan: ' + view.error : 'Open CorePlan in Scriptable to set it up'); t.font = Font.systemFont(12); t.textColor = COL.warn
     return w
   }
-  if (family === 'accessoryInline') { w.addText(CoreLive.formatShort(rep)); return w }
+  const P = perfLines(rep)
+  if (family === 'accessoryInline') { w.addText(rep.performance ? `${rep.symbol} ${sgn(rep.performance.returnPct, 0)} | ${CoreLive.formatShort(rep).split(': ')[1] || ''}` : CoreLive.formatShort(rep)); return w }
   if (lock) {
-    const h = w.addText(`${rep.symbol} plan ${rep.asOf.slice(5)}`); h.font = Font.semiboldSystemFont(11)
+    const h = w.addText(`${rep.symbol} ${rep.performance ? sgn(rep.performance.returnPct) + ' (hold ' + sgn(rep.performance.holdReturnPct, 0) + ')' : 'plan ' + rep.asOf.slice(5)}`); h.font = Font.semiboldSystemFont(11)
     for (const l of orderLines(rep)) { const x = w.addText(l.t); x.font = Font.systemFont(11) }
     return w
   }
   const big = family === 'large' || family === 'extraLarge'
-  const wide = family === 'medium' || big
+  const medium = family === 'medium'
   w.setPadding(12, 14, 10, 14)
   const head = w.addStack(); head.centerAlignContent()
-  const title = head.addText(`${rep.symbol} plan`); title.font = Font.semiboldSystemFont(13); title.textColor = COL.ink
+  text(head, `${rep.symbol} plan`, 13, COL.ink, 'semi')
   head.addSpacer()
-  const when = head.addText(`as of ${rep.asOf.slice(5)}${view.stale ? ' · OLD' : ''}`); when.font = Font.systemFont(10); when.textColor = view.stale ? COL.warn : COL.sub
-  w.addSpacer(6)
-  const body = w.addStack(); body.layoutHorizontally()
-  const left = body.addStack(); left.layoutVertically()
-  for (const l of orderLines(rep)) { addLine(left, l, wide ? 15 : 13); left.addSpacer(2) }
-  if (wide && rep.account) {
+  text(head, `as of ${rep.asOf.slice(5)}${view.stale ? ' · OLD' : ''}`, 10, view.stale ? COL.warn : COL.sub)
+  w.addSpacer(5)
+  const orders = orderLines(rep)
+
+  if (!P.total) { // not started, warm-up with no account yet
+    for (const l of orders) addLine(w, l, 13)
+  } else if (!medium && !big) { // small
+    text(w, P.total, 22, COL.ink, 'bold')
+    text(w, P.since, 12, COL.ink, 'semi')
+    text(w, P.versus, 11, COL.sub)
+    w.addSpacer(null)
+    for (const l of orders) addLine(w, l, 11)
+  } else if (medium) {
+    const body = w.addStack(); body.layoutHorizontally()
+    const left = body.addStack(); left.layoutVertically()
+    text(left, P.total, 22, COL.ink, 'bold')
+    text(left, P.since, 12, COL.ink, 'semi')
+    text(left, P.hold, 11, COL.sub)
+    text(left, P.versus, 11, COL.sub)
+    text(left, P.fall, 10, COL.sub)
     body.addSpacer()
     const right = body.addStack(); right.layoutVertically()
-    const a = rep.account
-    for (const l of [{ t: `Total ${money(a.total)}`, bold: true }, { t: `Shares ${money(a.shareValue)}`, c: COL.sub }, { t: `Cash ${money(a.cash)}`, c: COL.sub }, { t: `Income out ${money(a.banked)}`, c: COL.sub }]) addLine(right, l, 12)
-  } else if (rep.account) {
+    const img = right.addImage(chartImage(rep.performance, 150, 62)); img.imageSize = new Size(150, 62)
+    right.addSpacer(2)
+    legendRow(right, 9)
     w.addSpacer(null)
-    const f = w.addText(`Total ${money(rep.account.total)}`); f.font = Font.systemFont(11); f.textColor = COL.sub
-  }
-  if (big) {
+    const row = w.addStack(); row.layoutHorizontally()
+    if (orders.length >= 2 && rep.status === 'active') { addLine(row, orders[0], 13); row.addSpacer(); addLine(row, orders[1], 13) } else for (const l of orders) addLine(row, l, 12)
+  } else { // large
+    const top = w.addStack(); top.layoutHorizontally()
+    const left = top.addStack(); left.layoutVertically()
+    text(left, P.total, 26, COL.ink, 'bold')
+    text(left, P.since, 13, COL.ink, 'semi')
+    text(left, P.hold, 12, COL.sub)
+    text(left, P.versus, 12, COL.sub)
+    top.addSpacer()
+    const right = top.addStack(); right.layoutVertically()
+    text(right, P.fall, 11, COL.sub)
+    if (P.year) text(right, P.year, 11, COL.sub)
+    if (P.session) text(right, P.session, 11, COL.sub)
+    text(right, `Income out ${money(rep.account.banked)}`, 11, COL.sub)
+    w.addSpacer(6)
+    const img = w.addImage(chartImage(rep.performance, 300, 110)); img.imageSize = new Size(300, 110)
+    w.addSpacer(2)
+    legendRow(w, 10)
     w.addSpacer(8)
+    for (const l of orders) { addLine(w, l, 15); w.addSpacer(2) }
     if (rep.recentFills && rep.recentFills.length) {
-      const h = w.addText('Recent fills (the engine\'s)'); h.font = Font.semiboldSystemFont(11); h.textColor = COL.sub
-      for (const f of rep.recentFills.slice(-4)) { const x = w.addText(`${f.date.slice(5)} ${f.side} ${f.qty.toFixed(3)} @ ${f.price.toFixed(2)}`); x.font = Font.systemFont(11); x.textColor = COL.ink }
+      w.addSpacer(4)
+      text(w, 'Recent fills (the engine\'s)', 11, COL.sub, 'semi')
+      for (const f of rep.recentFills.slice(-3)) text(w, `${f.date.slice(5)} ${f.side} ${f.qty.toFixed(3)} @ ${f.price.toFixed(2)}`, 11, COL.ink)
     }
     for (const t of rep.warnings.slice(0, 2)) { const x = w.addText('! ' + t); x.font = Font.systemFont(10); x.textColor = COL.warn; x.lineLimit = 2 }
   }
   if (view.error) { const x = w.addText('! ' + view.error); x.font = Font.systemFont(10); x.textColor = COL.warn; x.lineLimit = 2 }
-  w.addSpacer(null)
-  const foot = w.addText('Plan only: nothing is traded'); foot.font = Font.systemFont(9); foot.textColor = COL.sub
+  if (big || (!medium && !big && !P.total)) { w.addSpacer(null); text(w, 'Plan only: nothing is traded', 9, COL.sub) }
   return w
 }
 
@@ -241,11 +339,18 @@ async function showApp(raw) {
       else add('No position', 'Nothing is held, so there is nothing to plan.')
       for (const f of rep.fillsOnLastSession || []) add(`Last session the engine ${f.side === 'buy' ? 'bought' : 'sold'} ${f.qty.toFixed(4)} @ $${f.price.toFixed(2)}`, 'Check your broker did the same. If not, see "About these numbers".')
       if (rep.account) {
+        const a = rep.account, p = rep.performance
+        header(`PERFORMANCE SINCE ${rep.opening.date}`)
+        add(`${arrow(p.returnPct)}: ${money(p.capital)} became ${money(p.total)}`, `Income already taken out is counted${p.cagr !== null ? ' · ' + sgn(p.cagr) + ' a year' : ''}${p.lastSessionPct !== null ? ' · last session ' + sgn(p.lastSessionPct, 2) : ''}`)
+        add(`Buy and hold: ${arrow(p.holdReturnPct)} (${money(a.hold)})`, `The plan is ${sgn(a.vsHold)} against holding${p.holdCagr !== null ? ' · hold ' + sgn(p.holdCagr) + ' a year' : ''}`)
+        add(`Worst fall ${sgn(p.maxDrawdown)}`, `Buy and hold's worst fall: ${sgn(p.holdMaxDrawdown)}`)
+        const img = new UITableRow(); img.height = 170
+        const cell = img.addImage(chartImage(p, 330, 150)); cell.centerAligned()
+        table.addRow(img)
+        const key = new UITableRow(); key.height = 30; const kc = key.addText('\u25CF Plan   \u25CF Hold   log scale: equal distances are equal percentage moves'); kc.titleFont = Font.systemFont(11); kc.titleColor = COL.sub; table.addRow(key)
         header('THE PAPER ACCOUNT')
-        const a = rep.account
         add(`Total ${money(a.total)}`, `Account ${money(a.accountValue)} + income taken out ${money(a.banked)}`)
         add(`${a.shares.toFixed(4)} shares worth ${money(a.shareValue)}`, `Cash reserve ${money(a.cash)} · health ${(a.health * 100).toFixed(0)}%`)
-        add(`Buy and hold would be ${money(a.hold)}`, `${a.vsHold >= 0 ? '+' : ''}${(a.vsHold * 100).toFixed(1)}% this plan versus holding since ${rep.opening.date}`)
       }
       for (const w of rep.warnings) add('! ' + w.slice(0, 60), w.length > 60 ? w : '')
     }

@@ -139,6 +139,43 @@ function orderSide(side, q, limit, whole, prevClose, ocr) {
   return out;
 }
 
+// Worst peak-to-trough fall of a value series, with the starting capital as the first peak (the same rule as src/metrics.js).
+function worstFall(values, start) {
+  let peak = start, worst = 0;
+  for (const v of values) { if (v > peak) peak = v; const d = v / peak - 1; if (d < worst) worst = d; }
+  return worst;
+}
+
+// At most `max` evenly spaced points of a series, always keeping the first and the last.
+function thin(values, max) {
+  if (values.length <= max) return values.slice();
+  const out = [];
+  let prev = -1;
+  for (let k = 0; k < max; k++) {
+    const i = Math.round((k * (values.length - 1)) / (max - 1));
+    if (i !== prev) out.push(values[i]);
+    prev = i;
+  }
+  return out;
+}
+
+// How the plan has done since the start, next to simply holding (same start, same money). Income already taken out counts.
+function performanceOf(days, holdDays, capital, firstDate, lastDate) {
+  const eq = days.map((d) => d.equity), hq = holdDays.map((d) => d.equity);
+  const total = eq[eq.length - 1], hold = hq[hq.length - 1];
+  const calendarDays = (Date.parse(lastDate) - Date.parse(firstDate)) / 86400000;
+  const years = calendarDays / 365.25;
+  const per = (v) => (years >= 1 ? Math.pow(v / capital, 1 / years) - 1 : null);
+  const last = (a) => (a.length >= 2 ? a[a.length - 1] / a[a.length - 2] - 1 : null);
+  return {
+    capital, total, returnPct: total / capital - 1, holdTotal: hold, holdReturnPct: hold / capital - 1,
+    maxDrawdown: worstFall(eq, capital), holdMaxDrawdown: worstFall(hq, capital),
+    lastSessionPct: last(eq), holdLastSessionPct: last(hq),
+    calendarDays, years, cagr: per(total), holdCagr: per(hold),
+    series: { from: firstDate, to: lastDate, plan: thin([capital].concat(eq), 60), hold: thin([capital].concat(hq), 60) },
+  };
+}
+
 // bars: split-adjusted bars (as returned by applySplits). Returns a plain JSON-safe report.
 function evaluate(data, settingsInput, opts) {
   const S = settingsInput.resolved ? settingsInput : normalizeSettings(settingsInput);
@@ -174,7 +211,8 @@ function evaluate(data, settingsInput, opts) {
   const nx = planNext(use, res);
   const ld = res.days[res.days.length - 1];
   const lastBar = use[use.length - 1];
-  const hold = buyAndHold(use, cfg)[use.length - 1].equity;
+  const holdDays = buyAndHold(use, cfg);
+  const hold = holdDays[use.length - 1].equity;
   rep.lastClose = lastBar.close;
   rep.sessions = use.length;
   rep.account = {
@@ -182,6 +220,7 @@ function evaluate(data, settingsInput, opts) {
     accountValue: ld.equityExBanked, total: ld.equity, health: clamp01(ld.ocr / nx.baseline), baseline: nx.baseline,
     hold, vsHold: ld.equity / hold - 1,
   };
+  rep.performance = performanceOf(res.days, holdDays, cfg.capital, use[0].date, lastBar.date);
   rep.fillsOnLastSession = res.fills.filter((f) => f.date === lastBar.date && f.side !== 'init').map((f) => ({ date: f.date, side: f.side, qty: f.qty, price: f.price, income: f.income }));
   rep.recentFills = res.fills.filter((f) => f.side !== 'init').slice(-5).map((f) => ({ date: f.date, side: f.side, qty: f.qty, price: f.price, income: f.income }));
   const init = res.fills.find((f) => f.side === 'init');
@@ -252,7 +291,10 @@ function formatText(rep) {
     }
     L.push('');
     L.push(`Account: ${qtyText(a.shares, cur.rounding === 'whole')} sh (${usd(a.shareValue)}) + cash ${usd(a.cash)} = ${usd(a.accountValue)}; income taken out ${usd(a.banked)}; total ${usd(a.total)}.`);
-    L.push(`Buy and hold from ${rep.opening.date} would be ${usd(a.hold)} (${a.vsHold >= 0 ? '+' : ''}${(a.vsHold * 100).toFixed(1)}% this plan vs hold).`);
+    const p = rep.performance;
+    const sg = (x, d) => (x >= 0 ? '+' : '-') + Math.abs(x * 100).toFixed(d === undefined ? 1 : d) + '%';
+    L.push(`Since ${rep.opening.date}: ${sg(p.returnPct)} (${usd(p.capital)} became ${usd(p.total)})${p.cagr !== null ? `, ${sg(p.cagr)} a year` : ''}. Worst fall ${sg(p.maxDrawdown)}${p.lastSessionPct !== null ? `. Last session ${sg(p.lastSessionPct, 2)}` : ''}.`);
+    L.push(`Buy and hold over the same days: ${sg(p.holdReturnPct)} (${usd(a.hold)}), worst fall ${sg(p.holdMaxDrawdown)}. The plan is ${sg(a.vsHold)} against holding.`);
   }
   if (rep.warnings.length) { L.push(''); for (const w of rep.warnings) L.push('! ' + w); }
   L.push('', rep.disclaimer);

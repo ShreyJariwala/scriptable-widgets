@@ -189,6 +189,30 @@ test('evaluate: every state of the account reads correctly and its numbers are t
   assert.equal(harvest.status, 'active');
 });
 
+test('performance: return since start, the comparison with holding and the worst fall are the engine\'s and the repo\'s own metrics', () => {
+  const metrics = require('../src/metrics');
+  for (const name of ['crash', 'rally', 'whipsaw']) {
+    for (const [n, cfg] of [[200, {}], [700, { capital: 1000, baseline: 600, baselineMode: 'scaled' }]].filter(([n]) => SERIES[name]().length >= n)) {
+      const b = barsFrom(SERIES[name](), n);
+      const rep = Core.run(yahoo(b, {}), { symbol: 'T', startDate: b[0].date, config: cfg }, { now: NOW });
+      const R = engine.resolveConfig(cfg);
+      const eng = engine.runBacktest(b, cfg), hold = engine.buyAndHold(b, cfg);
+      const p = rep.performance, last = eng.days[eng.days.length - 1];
+      assert.equal(p.total, last.equity); assert.equal(p.returnPct, last.equity / R.capital - 1);
+      assert.equal(p.holdTotal, hold[n - 1].equity); assert.equal(p.holdReturnPct, hold[n - 1].equity / R.capital - 1);
+      assert.equal(p.maxDrawdown, metrics.maxDrawdown(eng.days, R.capital).depth, `${name}: worst fall`);
+      assert.equal(p.holdMaxDrawdown, metrics.maxDrawdown(hold, R.capital).depth);
+      assert.equal(p.lastSessionPct, last.equity / eng.days[n - 2].equity - 1);
+      assert.ok(p.series.plan.length <= 60 && p.series.plan.length >= 2 && p.series.plan[0] === R.capital && p.series.hold[0] === R.capital);
+      assert.equal(p.series.plan[p.series.plan.length - 1], p.total); assert.equal(p.series.hold[p.series.hold.length - 1], p.holdTotal);
+      assert.equal(p.series.plan.length, p.series.hold.length);
+      const years = (Date.parse(b[n - 1].date) - Date.parse(b[0].date)) / 86400000 / 365.25;
+      if (years >= 1) assert.ok(Math.abs(p.cagr - (Math.pow(p.total / R.capital, 1 / years) - 1)) < 1e-12); else assert.equal(p.cagr, null);
+      assert.match(rep.text, /Since \d{4}-\d\d-\d\d: [+-][\d.]+% /); assert.match(rep.text, /Buy and hold over the same days/);
+    }
+  }
+});
+
 test('income if the sell fills: the report follows the engine\'s gate (near-high rule, reserve health, income switched off)', () => {
   const cfgs = { gated: { baselineMode: 'scaled', incomeWhen: 'nearHigh', incomeHighTol: 0.02 }, card: {}, keep: { incomeMode: 'reinvested' } };
   const seen = { blocked: 0, paid: 0, thin: 0, off: 0 };
@@ -302,7 +326,7 @@ function scriptable(opts) {
   opts = opts || {};
   const files = opts.files || {};
   const log = { widgets: [], notifications: [], alerts: [], copied: [], shortcutOutput: undefined, tables: [], requests: [], fatal: null };
-  const rec = () => { const o = { props: {}, kids: [], calls: [] }; return new Proxy(o, { get(t, k) { if (k in t) return t[k]; return (...a) => { t.calls.push([k, a]); if (/^add(Text|Stack)$/.test(k)) { const kid = rec(); if (k === 'addText') kid.text = a[0]; t.kids.push(kid); return kid; } return undefined; }; }, set(t, k, v) { if (k === 'text') t.text = v; else t.props[k] = v; return true; } }); };
+  const rec = () => { const o = { props: {}, kids: [], calls: [] }; return new Proxy(o, { get(t, k) { if (k in t) return t[k]; return (...a) => { t.calls.push([k, a]); if (/^add(Text|Stack|Image)$/.test(k)) { const kid = rec(); if (k === 'addText') kid.text = a[0]; t.kids.push(kid); return kid; } return undefined; }; }, set(t, k, v) { if (k === 'text') t.text = v; else t.props[k] = v; return true; } }); };
   class ListWidget { constructor() { const r = rec(); log.widgets.push(r); return r; } }
   const alerts = (opts.alerts || []).slice();
   class Alert {
@@ -316,13 +340,19 @@ function scriptable(opts) {
     constructor(url) { this.url = url; log.requests.push(url); }
     async loadJSON() { const r = opts.network(this.url); if (r.throws) throw new Error(r.throws); this.response = { statusCode: r.status }; return r.json; }
   }
-  class UITableRow { constructor() { this.cells = []; } addText(t, s) { const c = { title: t, subtitle: s, rightAligned() { return c; } }; this.cells.push(c); return c; } }
+  class UITableRow { constructor() { this.cells = []; } addText(t, s) { const c = { title: t, subtitle: s, rightAligned() { return c; } }; this.cells.push(c); return c; } addImage(img) { const c = { image: img, centerAligned() { return c; } }; this.cells.push(c); return c; } }
+  const drawn = log.drawn = [];
+  class Point { constructor(x, y) { this.x = x; this.y = y; } }
+  class Rect { constructor(x, y, w, h) { Object.assign(this, { x, y, w, h }); } }
+  class Size { constructor(w, h) { this.width = w; this.height = h; } }
+  class Path { constructor() { this.pts = []; } move(p) { this.pts.push(p); } addLine(p) { this.pts.push(p); } }
+  class DrawContext { constructor() { this.paths = []; this.strokes = 0; this.dots = 0; drawn.push(this); } addPath(p) { this.paths.push(p); } setStrokeColor(c) { this.stroke = c; } setLineWidth() {} setFillColor() {} fillEllipse() { this.dots++; } strokePath() { this.strokes++; } getImage() { return { drawnBy: this }; } }
   class UITable { constructor() { this.rows = []; log.tables.push(this); } addRow(r) { this.rows.push(r); } removeAllRows() { this.rows = []; } reload() {} async present() { if (opts.onTable) await opts.onTable(this); } }
   class Notification { constructor() { this.n = {}; } async schedule() { log.notifications.push(this); } }
   const fm = { documentsDirectory: () => '/docs', joinPath: (a, b) => a + '/' + b, fileExists: (p) => p in files, readString: (p) => files[p], writeString: (p, s) => { files[p] = s; } };
   const g = {
     Color: Object.assign(function (h) { this.hex = h; }, { dynamic: (a, b) => ({ light: a, dark: b }) }), Font: new Proxy({}, { get: (_, k) => (...a) => ({ k, a }) }),
-    ListWidget, Alert, Request, UITable, UITableRow, Notification, URLScheme: { forRunningScript: () => 'scriptable:///run/CorePlan' },
+    ListWidget, Alert, Request, UITable, UITableRow, Notification, Point, Rect, Size, Path, DrawContext, Device: { isUsingDarkAppearance: () => !!opts.dark }, URLScheme: { forRunningScript: () => 'scriptable:///run/CorePlan' },
     FileManager: { local: () => fm }, Pasteboard: { copyString: (s) => log.copied.push(s) },
     Script: { name: () => 'CorePlan', setWidget: (w) => { log.widgetSet = w; }, setShortcutOutput: (s) => { log.shortcutOutput = s; }, complete() {} },
     config: Object.assign({ runsInWidget: false }, opts.config), args: Object.assign({}, opts.args),
@@ -343,7 +373,27 @@ test('Scriptable app, widget: draws every size from a live answer, falls back to
     await s.run();
     const all = textsOf(s.log.widgetSet).join('\n');
     assert.match(all, /TEST|BUY|SELL/, family);
-    if (family === 'medium' || family === 'large') { assert.match(all, /BUY/); assert.match(all, /SELL/); assert.match(all, /Total \$/); }
+    if (family === 'medium' || family === 'large') { assert.match(all, /BUY/); assert.match(all, /SELL/); }
+    if (['small', 'medium', 'large', 'extraLarge'].includes(family)) {
+      assert.match(all, /^TEST plan$/m, family);
+      assert.match(all, /\$\d[\d,]*\.\d\d/, family + ': the total');
+      assert.match(all, /(▲|▼) [+-][\d,.]+% since start/, family);
+      assert.match(all, /[+-][\d,.]+% vs hold/, family);
+    }
+    if (family === 'medium' || family === 'large') assert.match(all, /Worst fall [+-]\d+% \(hold [+-]\d+%\)/, family);
+    if (family === 'large') assert.match(all, /Income out \$/);
+    const charts = s.log.drawn;
+    if (family === 'small' || /accessory/.test(family)) assert.equal(charts.length, 0, family + ' has no chart');
+    else {
+      assert.equal(charts.length, 1, family);
+      const dc = charts[0];
+      assert.equal(dc.strokes, 3, 'start line, hold line, plan line'); assert.equal(dc.dots, 2);
+      const [W, H] = family === 'medium' ? [150, 62] : [300, 110];
+      for (const path of dc.paths) for (const pt of path.pts) assert.ok(pt.x >= 0 && pt.x <= W && pt.y >= 0 && pt.y <= H, `${family}: point ${pt.x},${pt.y} outside ${W}x${H}`);
+      assert.ok(dc.paths[1].pts.length > 10 && dc.paths[1].pts.length <= 60);
+    }
+    if (family === 'accessoryInline') assert.match(all, /TEST [+-]\d+% \|/);
+    if (family === 'accessoryRectangular') assert.match(all, /TEST [+-][\d.]+% \(hold [+-]\d+%\)/);
   }
   // the network fails after a good run: the cached result is shown and marked old
   const files = { '/docs/coreplan-settings.json': goodSettings(b) };
@@ -397,6 +447,9 @@ test('Scriptable app, in the app: first-run set-up writes the settings, the scre
       assert.ok(rows().some((x) => /^(BUY|No buy)/.test(x)), rows().join('|'));
       assert.ok(rows().some((x) => /^(SELL|No sell)/.test(x)));
       assert.ok(rows().some((x) => /^Total \$/.test(x)));
+      assert.ok(rows().some((x) => /^(▲|▼) [+-][\d,.]+%: \$1,000\.00 became \$/.test(x)), rows().join('|'));
+      assert.ok(rows().some((x) => /^Buy and hold: /.test(x)) && rows().some((x) => /^Worst fall /.test(x)));
+      assert.equal(t.rows.filter((r) => r.cells[0].image).length, 1, 'one chart on the screen');
       const press = async (label) => { const r = t.rows.find((x) => x.cells[0].title === label); assert.ok(r && r.onSelect, 'row ' + label); tapped.push(label); await r.onSelect(); };
       await press('Copy the plan as text');
       await press('Send me a notification now');
