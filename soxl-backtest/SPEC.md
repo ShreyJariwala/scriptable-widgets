@@ -214,3 +214,12 @@ On a bar where income is not allowed, every sell fill that bar has `income = 0` 
 `incomeMode = 'reinvested'` would treat them. When income is allowed the rule of 4.3 applies unchanged. The test is made
 once, before the open, so a bar's two fills (4.2) see the same answer. `incomeMode = 'reinvested'` still means no income ever.
 `incomeWhen` has no effect when `incomeMode = 'reinvested'`.
+
+## 10. Planning the next session (`planNext`, used by the live planner in `live/`)
+
+`planNext(bars, run)` takes a finished run on `bars[0..n-1]` and returns what the day procedure (section 4) decides *before the
+open of bar `n`*: the baseline `B[n]` (9.1), whether income is allowed (9.2), and the orders of 4.1 and 4.2 from the books at
+the close of bar `n-1`. It is the same step the backtest performs for every bar (`prepareDay` in `src/engine.js`), not a
+second implementation: a plan computed this way for bar `n` has the same limits and baseline as the fills the backtest later
+records on bar `n` (`test/live.test.js`). The share scale used for whole-share rounding is that of the last bar. The result
+has `plan = null` during warm-up (fewer than `atrWindow + 1` bars) or when no shares are held.

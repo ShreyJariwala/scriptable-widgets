@@ -140,6 +140,42 @@ function atrSeries(bars, w, method) {
   return atr;
 }
 
+// What is decided before the open of bar i, from the books at the close of bar i-1 (SPEC 3, 9.1, 9.2). Used by the
+// backtest loop and by planNext, so a live plan can never differ from what the backtest would have done.
+//   st = { N: shares, ocr, prevEquity: total equity (account + banked) at the close of bar i-1, peakEquity: highest so far }
+// `plan` is null when nothing can be ordered (warm-up, no shares, no ATR yet).
+function prepareDay(c, bars, atr, i, st) {
+  const B = c.baselineMode === 'fixed' || i === 0 ? c.baseline : (c.baseline / c.capital) * (st.N * bars[i - 1].close + st.ocr);
+  const incomeOk = c.incomeWhen === 'always' || st.prevEquity >= (1 - c.incomeHighTol) * st.peakEquity;
+  let plan = null;
+  if (i >= c.atrWindow + 1 && st.N > 0 && Number.isFinite(atr[i - 1]) && B > 0) {
+    const b = bars[Math.min(i, bars.length - 1)];
+    const scale = b.shareScale === undefined ? 1 : b.shareScale;
+    plan = planOrders({ baseline: B, shares: st.N, ocr: st.ocr, atr: atr[i - 1], prevClose: bars[i - 1].close, scale }, c);
+  }
+  return { B, incomeOk, plan };
+}
+
+// The plan for the session after the last bar, given a finished run on those same bars. Pure; the numbers are exactly
+// what runBacktest would use on that session if one more bar arrived.
+function planNext(bars, res) {
+  const c = res.config;
+  const days = res.days;
+  if (!Array.isArray(bars) || bars.length !== days.length || bars.length < 1) throw new Error('planNext needs the bars the run was made on');
+  const last = days[days.length - 1];
+  const atr = atrSeries(bars, c.atrWindow, c.atrMethod);
+  let peakEquity = -Infinity;
+  for (const d of days) if (d.equity > peakEquity) peakEquity = d.equity;
+  const i = bars.length;
+  const d = prepareDay(c, bars, atr, i, { N: last.shares, ocr: last.ocr, prevEquity: last.equity, peakEquity });
+  return {
+    index: i, baseline: d.B, incomeOk: d.incomeOk, plan: d.plan, peakEquity,
+    atr: Number.isFinite(atr[i - 1]) ? atr[i - 1] : null,
+    warmupLeft: Math.max(0, c.atrWindow + 1 - i),
+    prevClose: bars[i - 1].close, shares: last.shares, ocr: last.ocr, banked: last.banked, equity: last.equity,
+  };
+}
+
 function runBacktest(bars, cfg) {
   const c = resolveConfig(cfg);
   if (!Array.isArray(bars) || bars.length < 1) throw new Error('bars must be a non-empty array');
@@ -170,7 +206,7 @@ function runBacktest(bars, cfg) {
 
   // The baseline B in force on day i. `fixed`: always config.baseline. `scaled` (SPEC 9.1): the same share of the
   // account (excluding banked income) as at the start, measured at the previous close, so the position compounds.
-  const baselineFor = (i) => (c.baselineMode === 'fixed' || i === 0 ? c.baseline : (c.baseline / c.capital) * (N * bars[i - 1].close + ocr));
+  // Both that and the income gate (SPEC 9.2) live in prepareDay.
   const mark = (i, B) => {
     const b = bars[i];
     days.push({
@@ -186,12 +222,10 @@ function runBacktest(bars, cfg) {
 
   for (let i = 1; i < bars.length; i++) {
     const b = bars[i];
-    const B = baselineFor(i);
     // SPEC 9.2: with incomeWhen 'nearHigh', income is only taken on a day that starts within incomeHighTol of the best total equity so far
-    const incomeOk = c.incomeWhen === 'always' || days[i - 1].equity >= (1 - c.incomeHighTol) * peakEquity;
-    if (i >= w + 1 && N > 0 && Number.isFinite(atr[i - 1]) && B > 0) {
+    const { B, incomeOk, plan } = prepareDay(c, bars, atr, i, { N, ocr, prevEquity: days[i - 1].equity, peakEquity });
+    if (plan) {
       const sc = scaleAt(i);
-      const plan = planOrders({ baseline: B, shares: N, ocr, atr: atr[i - 1], prevClose: bars[i - 1].close, scale: sc }, c);
       const buyHit = plan.buyQty > 0 && b.low <= plan.buyLimit;
       const sellHit = plan.sellQty > 0 && b.high >= plan.sellLimit;
 
@@ -268,5 +302,5 @@ function staticSplit(bars, cfg) {
 
 module.exports = {
   DEFAULTS, resolveConfig, planOrders, incomeSplit, runBacktest,
-  atrSeries, trueRanges, buyAndHold, cashBenchmark, staticSplit,
+  atrSeries, trueRanges, buyAndHold, cashBenchmark, staticSplit, planNext,
 };

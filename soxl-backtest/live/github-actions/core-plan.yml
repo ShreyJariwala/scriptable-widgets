@@ -1,0 +1,32 @@
+# Copy this file to .github/workflows/core-plan.yml in the repo (GitHub web UI: Add file > Create new file).
+# Then add two repository secrets (Settings > Secrets and variables > Actions):
+#   CORE_PLAN_SETTINGS  e.g. {"symbol":"SOXL","startDate":"2026-12-17","config":{"capital":100,"baseline":50}}
+#   NTFY_TOPIC          a long random name, e.g. the output of: openssl rand -hex 12   (install the free ntfy app and subscribe to it)
+# It plans orders only. Scheduled runs happen on the default branch, can start a few minutes to an hour late, and GitHub
+# switches scheduled workflows off after 60 days without repository activity (re-enable them in the Actions tab).
+# Secrets are masked in logs; --quiet also keeps the plan itself out of the log, which matters if the repo is public.
+name: Core plan
+on:
+  schedule:
+    - cron: '17 22 * * 1-5'   # 22:17 UTC is 5:17pm New York in winter and 6:17pm in summer: after the close all year
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: core-plan
+  cancel-in-progress: false
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: soxl-backtest
+          persist-credentials: false
+      - name: Plan and notify
+        working-directory: soxl-backtest
+        env:
+          CORE_PLAN_SETTINGS: ${{ secrets.CORE_PLAN_SETTINGS }}
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+        run: node live/cli.js --notify ntfy --only-new-session --quiet

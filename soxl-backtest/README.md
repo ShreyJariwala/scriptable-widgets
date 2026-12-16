@@ -18,10 +18,17 @@ Node only, no dependencies. Rules are pinned down in [SPEC.md](SPEC.md).
 | **Cross-fund study** | `results/fund-comparison/report.md`: 11 machine variants plus buy and hold and share-split controls, on four funds. Summary: a fixed-dollar baseline keeps exposure small, which is why the card's result is linear; compounding lifts the result roughly in line with exposure, but risk-adjusted returns stay near buy and hold's, and no harvest rule tested beat simply holding on most funds. Reproduce with `node tools/compare_funds.js` (below) |
 | **Results on real SOXL data** | **Provisional**, full 16.8 years, one source for the first 6.8 of them. See `results/full-history-provisional/report.md`; run it to get `chart.html`, `invest100.html` and `machine.html`. The earlier 10-year-only run stays in `results/nasdaq10y-provisional/` |
 
+## Run it for real: the live planner
+
+`live/` turns the strategy into a daily order plan you can run from an iPhone (Scriptable widget, app and a Shortcuts
+notification) and, for free, from Google Apps Script (email) or GitHub Actions (push). It plans orders only; it never
+trades. Start with [live/README.md](live/README.md). It reuses the engine exactly (`planNext` in `src/engine.js` is the
+backtest's own per-day step), and `test/live.test.js` checks that tomorrow's plan is what the backtest then does.
+
 ## Run it
 
 ```bash
-npm test                                   # 140 tests, about 30 seconds
+npm test                                   # 158 tests, about 30 seconds
 
 # 1. put raw CSVs in data/raw/, copy data/build.example.json to data/build.json, fill it in
 node tools/fetch.js <url> data/raw/<file>.csv --source <name>      # optional: records URL, time, hash
@@ -108,6 +115,7 @@ src/invest_client.js page logic (picker, income, tables)   src/chart_client.js c
 src/machine.js       "machine room" page shell          src/machine_calc.js  one day's plan, fills and balances, from the engine (also runs in the page)
 src/machine_client.js machine room UI: stages, chart, tour, tuning
 src/study.js         variants and controls for the cross-fund study        tools/compare_funds.js  its CLI
+live/                the live planner: core.js, scriptable/ (iPhone app), apps-script/, github-actions/, cli.js, dist/ (built bundles)
 verify/              independent implementation and its notes
 test/                node:test suites; synth.js makes SYNTHETIC series for code-path tests only
 tools/fetch.js       download with provenance sidecar     tools/yahoo_to_csv.js  Yahoo JSON to CSV, lossless, with a record
