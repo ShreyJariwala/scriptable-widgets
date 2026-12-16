@@ -1,0 +1,81 @@
+{
+  "builtAt": "2026-12-16T06:12:19.341Z",
+  "config": "build_soxx.json",
+  "sources": [
+    {
+      "name": "yahoo",
+      "role": "primary",
+      "file": "raw/yahoo_soxx_daily_20100311_20261216.csv",
+      "url": "https://query1.finance.yahoo.com/v8/finance/chart/SOXX?period1=1268265600&period2=1797465600&interval=1d&events=div%7Csplit&includeAdjustedClose=true",
+      "retrievedAt": "2026-12-16T06:11:33.839Z",
+      "terms": "Aggregator, unofficial endpoint, the only source for SOXX. Not an issuer or exchange source. Raw JSON and conversion record: data/raw/yahoo_soxx_chart_20100311_20261216.json(.meta.json) and data/raw/yahoo_soxx_daily_20100311_20261216.csv.convert.json.",
+      "format": "yahoo",
+      "sha256": "ba09116a0492a2185843ae3219309d2f84cf2c7bf39ab7df4fa41abbd0b5cc0a",
+      "bytes": 279759,
+      "rows": 4217,
+      "rejectedLines": 0,
+      "firstDate": "2010-03-11",
+      "lastDate": "2026-12-14",
+      "splitsApplied": [],
+      "splitCandidatesAfterAdjusting": []
+    }
+  ],
+  "repairs": [],
+  "reconciliations": [],
+  "notes": [],
+  "shareScale": [
+    {
+      "date": "2024-03-07",
+      "ratio": 3,
+      "source": "Reported by Yahoo (chart API events.splits) and confirmed to the day by verify/split_grid_check.js (prices fit whole cents at the implied factor, with the change on exactly this date). No issuer notice could be reached"
+    },
+    {
+      "date": "2026-11-05",
+      "ratio": 3,
+      "source": "Reported by Yahoo (chart API events.splits) and confirmed to the day by verify/split_grid_check.js (prices fit whole cents at the implied factor, with the change on exactly this date). No issuer notice could be reached"
+    }
+  ],
+  "validation": {
+    "errors": [],
+    "warnings": [
+      {
+        "date": "2017-01-03",
+        "code": "close_equals_prev_close",
+        "detail": "close 13.635556 equals the prior close although the day's range is 2.3% of price"
+      },
+      {
+        "date": "2021-11-09",
+        "code": "close_equals_prev_close",
+        "detail": "close 58.141109 equals the prior close although the day's range is 2.2% of price"
+      }
+    ],
+    "rows": 4217,
+    "firstDate": "2010-03-11",
+    "lastDate": "2026-12-14"
+  },
+  "oneSourceRuns": [
+    {
+      "source": "yahoo",
+      "from": "2010-03-11",
+      "to": "2026-12-14",
+      "bars": 4217
+    }
+  ],
+  "caveats": [
+    "SOXX comes from Yahoo alone, an aggregator, with no second source: nothing cross-checks these prices",
+    "Yahoo's splits (3:1 on 2024-03-07, 3:1 on 2026-11-05) fit the prices to the day but no issuer notice confirms them",
+    "The last bar is 2026-12-14: Yahoo's bar for 2026-12-15 had no prices when downloaded",
+    "Prices only: Close is split-adjusted but dividends are not included, so a buy-and-hold total return is understated by the dividend yield"
+  ],
+  "dataNotes": [
+    "Split check: node verify/split_grid_check.js data/raw/yahoo_soxx_daily_20100311_20261216.csv --splits 2024-03-07:3,2026-11-05:3"
+  ],
+  "provenanceCounts": {
+    "yahoo": 4217
+  },
+  "output": {
+    "file": "clean/soxx_daily.csv",
+    "rows": 4217,
+    "sha256": "6ddc8cc60c31a2d79b39f3ec9d2f0629db5cfa1c1aded1efb701e0188b0dfc8a"
+  }
+}

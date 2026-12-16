@@ -18,6 +18,10 @@ const DEFAULTS = Object.freeze({
   incomeMode: 'banked',
   incomeMinHealth: 0.5,
   incomeMaxShare: 0.5,
+  // Opt-in extensions (SPEC.md section 9). The defaults reproduce the card exactly.
+  baselineMode: 'fixed',
+  incomeWhen: 'always',
+  incomeHighTol: 0.05,
   eps: 1e-9,
 });
 
@@ -27,6 +31,8 @@ const ENUMS = {
   fillOrder: ['nearest', 'buyFirst', 'sellFirst'],
   rounding: ['hybrid', 'fractional', 'whole'],
   incomeMode: ['banked', 'reinvested'],
+  baselineMode: ['fixed', 'scaled'],
+  incomeWhen: ['always', 'nearHigh'],
 };
 
 function resolveConfig(cfg) {
@@ -42,6 +48,7 @@ function resolveConfig(cfg) {
     if (!(c[k] > 0)) throw new Error(`config.${k} must be > 0`);
   }
   if (c.capital < c.baseline) throw new Error('config.capital must be >= config.baseline');
+  if (!(c.incomeHighTol >= 0 && c.incomeHighTol < 1)) throw new Error('config.incomeHighTol must be in [0, 1)');
   return c;
 }
 
@@ -161,22 +168,30 @@ function runBacktest(bars, cfg) {
     fills.push({ i: 0, date: b.date, side: 'init', qty, price: p, limit: null, income: 0 });
   }
 
-  const mark = (i) => {
+  // The baseline B in force on day i. `fixed`: always config.baseline. `scaled` (SPEC 9.1): the same share of the
+  // account (excluding banked income) as at the start, measured at the previous close, so the position compounds.
+  const baselineFor = (i) => (c.baselineMode === 'fixed' || i === 0 ? c.baseline : (c.baseline / c.capital) * (N * bars[i - 1].close + ocr));
+  const mark = (i, B) => {
     const b = bars[i];
     days.push({
       i, date: b.date, close: b.close, shares: N, ocr, banked,
-      health: clamp01(ocr / c.baseline),
+      baselineUsed: B,
+      health: clamp01(ocr / B),
       equity: N * b.close + ocr + banked,
       equityExBanked: N * b.close + ocr,
     });
   };
-  mark(0);
+  mark(0, c.baseline);
+  let peakEquity = days[0].equity; // highest total equity (account + banked) at any close so far
 
   for (let i = 1; i < bars.length; i++) {
     const b = bars[i];
-    if (i >= w + 1 && N > 0 && Number.isFinite(atr[i - 1])) {
+    const B = baselineFor(i);
+    // SPEC 9.2: with incomeWhen 'nearHigh', income is only taken on a day that starts within incomeHighTol of the best total equity so far
+    const incomeOk = c.incomeWhen === 'always' || days[i - 1].equity >= (1 - c.incomeHighTol) * peakEquity;
+    if (i >= w + 1 && N > 0 && Number.isFinite(atr[i - 1]) && B > 0) {
       const sc = scaleAt(i);
-      const plan = planOrders({ baseline: c.baseline, shares: N, ocr, atr: atr[i - 1], prevClose: bars[i - 1].close, scale: sc }, c);
+      const plan = planOrders({ baseline: B, shares: N, ocr, atr: atr[i - 1], prevClose: bars[i - 1].close, scale: sc }, c);
       const buyHit = plan.buyQty > 0 && b.low <= plan.buyLimit;
       const sellHit = plan.sellQty > 0 && b.high >= plan.sellLimit;
 
@@ -197,10 +212,10 @@ function runBacktest(bars, cfg) {
         const price = base * (1 - slip);
         const qty = Math.min(plan.sellQty, N);
         if (!(qty > 0)) return;
-        const Hf = clamp01(ocr / c.baseline);
+        const Hf = clamp01(ocr / B);
         const proceeds = qty * price;
         let income = 0;
-        if (c.incomeMode === 'banked') income = incomeSplit(Hf, proceeds, c).income;
+        if (c.incomeMode === 'banked' && incomeOk) income = incomeSplit(Hf, proceeds, c).income;
         ocr += proceeds - income;
         banked += income;
         N -= qty;
@@ -222,7 +237,8 @@ function runBacktest(bars, cfg) {
         doSell();
       }
     }
-    mark(i);
+    mark(i, B);
+    if (days[i].equity > peakEquity) peakEquity = days[i].equity;
   }
   return { config: c, days, fills };
 }

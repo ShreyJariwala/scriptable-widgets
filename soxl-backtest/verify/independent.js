@@ -29,6 +29,10 @@ const DEFAULTS = Object.freeze({
   incomeMinHealth: 0.5,
   incomeMaxShare: 0.5,
   eps: 1e-9,
+  // Section 9: opt-in extensions; the defaults are the card (sections 1 to 8 exactly).
+  baselineMode: 'fixed',
+  incomeWhen: 'always',
+  incomeHighTol: 0.05,
 });
 
 const ENUMS = {
@@ -37,6 +41,8 @@ const ENUMS = {
   fillOrder: ['nearest', 'buyFirst', 'sellFirst'],
   rounding: ['hybrid', 'fractional', 'whole'],
   incomeMode: ['banked', 'reinvested'],
+  baselineMode: ['fixed', 'scaled'],   // section 9
+  incomeWhen: ['always', 'nearHigh'],  // section 9
 };
 
 /** Merge a (possibly partial) cfg over the defaults and reject unknown enum values. */
@@ -54,6 +60,11 @@ function resolveConfig(cfg) {
   }
   if (!Number.isInteger(c.atrWindow) || c.atrWindow < 1) {
     throw new Error('invalid atrWindow: ' + String(c.atrWindow));
+  }
+  // Section 9: incomeHighTol must satisfy 0 <= incomeHighTol < 1 (checked whatever the other settings are).
+  if (typeof c.incomeHighTol !== 'number' || !Number.isFinite(c.incomeHighTol) ||
+      c.incomeHighTol < 0 || c.incomeHighTol >= 1) {
+    throw new Error('invalid incomeHighTol: ' + String(c.incomeHighTol));
   }
   return c;
 }
@@ -246,8 +257,23 @@ function runBacktest(bars, cfg) {
   let OCR = 0;
   let banked = 0;
 
-  function recordDay(i) {
+  // Section 9.1: the baseline is the same share of the account as at the start.
+  const baselineShare = c.baseline / c.capital;
+  // Section 9.2: peak of Q[0 .. j] (Q = total equity including banked income), updated as each day closes.
+  let peakEquity = -Infinity;
+
+  /** Section 5.2 / 9.1: end-of-day (or at-fill) health against the baseline B in force that day. */
+  function healthAgainst(ocr, B) {
+    // 9.1: B can only be non-positive when the account is empty (then OCR is 0 too); report 0, not NaN.
+    if (c.baselineMode === 'scaled' && !(B > 0)) return 0;
+    return Math.min(1, ocr / B);
+  }
+
+  /** B = baseline in force on bar i (section 9.1; equals c.baseline for 'fixed' and for bar 0). */
+  function recordDay(i, B) {
     const close = bars[i].close;
+    const equity = N * close + OCR + banked;
+    if (equity > peakEquity) peakEquity = equity;
     days.push({
       i,
       date: bars[i].date,
@@ -255,9 +281,10 @@ function runBacktest(bars, cfg) {
       shares: N,
       ocr: OCR,
       banked,
-      health: Math.min(1, OCR / c.baseline),
-      equity: N * close + OCR + banked,
+      health: healthAgainst(OCR, B),
+      equity,
       equityExBanked: N * close + OCR,
+      baselineUsed: B,
     });
   }
 
@@ -276,20 +303,30 @@ function runBacktest(bars, cfg) {
     if (OCR < 0) OCR = 0; // only possible as float residue of the eps tolerance
     banked = 0;
     fills.push({ i: 0, date: bars[0].date, side: 'init', qty, price: p, limit: null, income: 0 });
-    recordDay(0);
+    recordDay(0, c.baseline); // B[0] = baseline (9.1)
   }
 
   // ---- Bars 1..n-1 ----
   for (let i = 1; i < n; i++) {
     const bar = bars[i];
 
+    // Section 9.1: the baseline in force today, from the state at the end of bar i-1 (nothing has changed since).
+    // B[i] = baselineShare * V[i-1], V[j] = N * close[j] + OCR. Fixed for the whole day.
+    const B = c.baselineMode === 'scaled' ? baselineShare * (N * bars[i - 1].close + OCR) : c.baseline;
+
+    // Section 9.2: income test, made once before the open from Q[i-1] and peak[i-1] (peakEquity holds
+    // max(Q[0..i-1]) here because bar i has not been recorded yet).
+    const incomeAllowedToday = c.incomeWhen === 'always' ||
+      days[i - 1].equity >= (1 - c.incomeHighTol) * peakEquity;
+
     // Bars 1..w: hold. Orders start at bar w+1 (ATR[i-1] exists only when i-1 >= w).
-    if (i >= w + 1) {
+    // Section 9.1: no orders when B is non-positive (empty account), scaled mode only.
+    if (i >= w + 1 && (c.baselineMode !== 'scaled' || B > 0)) {
       // Everything below is fixed BEFORE the open, from state at this moment.
       const sc = bar.shareScale === undefined ? 1 : bar.shareScale;
       const whole = wholeFlagForShares(N, c, sc);
       const plan = planOrders(
-        { baseline: c.baseline, shares: N, ocr: OCR, atr: atr[i - 1], prevClose: bars[i - 1].close, scale: sc },
+        { baseline: B, shares: N, ocr: OCR, atr: atr[i - 1], prevClose: bars[i - 1].close, scale: sc },
         c
       );
 
@@ -334,14 +371,17 @@ function runBacktest(bars, cfg) {
           if (qty > 0) {
             const proceeds = qty * price;
             let income = 0;
-            if (c.incomeMode === 'banked') {
-              // 4.3: Hf from OCR at this moment (after any earlier fill, before these proceeds)
-              const Hf = Math.min(1, OCR / c.baseline);
+            if (c.incomeMode === 'banked' && incomeAllowedToday) {
+              // 4.3: Hf from OCR at this moment (after any earlier fill, before these proceeds),
+              // against the day's baseline B (9.1)
+              const Hf = healthAgainst(OCR, B);
               income = incomeSplit(Hf, proceeds, c).income;
               banked += income;
               OCR += proceeds - income;
             } else {
-              OCR += proceeds; // reinvested; income recorded as 0
+              // reinvested, or 9.2 income not allowed today (not near the equity high): income is 0,
+              // all proceeds go to OCR
+              OCR += proceeds;
             }
             N -= qty;
             fills.push({ i, date: bar.date, side: 'sell', qty, price, limit: plan.sellLimit, income });
@@ -350,7 +390,7 @@ function runBacktest(bars, cfg) {
       }
     }
 
-    recordDay(i);
+    recordDay(i, B);
   }
 
   return { days, fills };

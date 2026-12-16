@@ -1,0 +1,137 @@
+{
+  "builtAt": "2026-12-16T06:12:19.503Z",
+  "config": "build_tqqq.json",
+  "sources": [
+    {
+      "name": "yahoo",
+      "role": "primary",
+      "file": "raw/yahoo_tqqq_daily_20100311_20261216.csv",
+      "url": "https://query1.finance.yahoo.com/v8/finance/chart/TQQQ?period1=1268265600&period2=1797465600&interval=1d&events=div%7Csplit&includeAdjustedClose=true",
+      "retrievedAt": "2026-12-16T06:11:34.384Z",
+      "terms": "Aggregator, unofficial endpoint, the only source for TQQQ. Not an issuer or exchange source. Raw JSON and conversion record: data/raw/yahoo_tqqq_chart_20100311_20261216.json(.meta.json) and data/raw/yahoo_tqqq_daily_20100311_20261216.csv.convert.json.",
+      "format": "yahoo",
+      "sha256": "1734aae4821c4830505751b79c2b8399f2fa4d529d2333771ff63b32d96502a9",
+      "bytes": 268014,
+      "rows": 4217,
+      "rejectedLines": 0,
+      "firstDate": "2010-03-11",
+      "lastDate": "2026-12-14",
+      "splitsApplied": [],
+      "splitCandidatesAfterAdjusting": []
+    }
+  ],
+  "repairs": [],
+  "reconciliations": [],
+  "notes": [],
+  "shareScale": [
+    {
+      "date": "2011-02-25",
+      "ratio": 2,
+      "source": "Reported by Yahoo (chart API events.splits) and confirmed to the day by verify/split_grid_check.js (prices fit whole cents at the implied factor, with the change on exactly this date). No issuer notice could be reached"
+    },
+    {
+      "date": "2012-05-11",
+      "ratio": 2,
+      "source": "Reported by Yahoo (chart API events.splits) and confirmed to the day by verify/split_grid_check.js (prices fit whole cents at the implied factor, with the change on exactly this date). No issuer notice could be reached"
+    },
+    {
+      "date": "2014-01-24",
+      "ratio": 2,
+      "source": "Reported by Yahoo (chart API events.splits) and confirmed to the day by verify/split_grid_check.js (prices fit whole cents at the implied factor, with the change on exactly this date). No issuer notice could be reached"
+    },
+    {
+      "date": "2017-01-12",
+      "ratio": 2,
+      "source": "Reported by Yahoo (chart API events.splits) and confirmed to the day by verify/split_grid_check.js (prices fit whole cents at the implied factor, with the change on exactly this date). No issuer notice could be reached"
+    },
+    {
+      "date": "2018-05-24",
+      "ratio": 3,
+      "source": "Reported by Yahoo (chart API events.splits) and confirmed to the day by verify/split_grid_check.js (prices fit whole cents at the implied factor, with the change on exactly this date). No issuer notice could be reached"
+    },
+    {
+      "date": "2021-01-21",
+      "ratio": 2,
+      "source": "Reported by Yahoo (chart API events.splits) and confirmed to the day by verify/split_grid_check.js (prices fit whole cents at the implied factor, with the change on exactly this date). No issuer notice could be reached"
+    },
+    {
+      "date": "2022-01-13",
+      "ratio": 2,
+      "source": "Reported by Yahoo (chart API events.splits) and confirmed to the day by verify/split_grid_check.js (prices fit whole cents at the implied factor, with the change on exactly this date). No issuer notice could be reached"
+    },
+    {
+      "date": "2025-11-20",
+      "ratio": 2,
+      "source": "Reported by Yahoo (chart API events.splits) and confirmed to the day by verify/split_grid_check.js (prices fit whole cents at the implied factor, with the change on exactly this date). No issuer notice could be reached"
+    }
+  ],
+  "validation": {
+    "errors": [],
+    "warnings": [
+      {
+        "date": "2010-10-18",
+        "code": "close_equals_prev_close",
+        "detail": "close 0.327448 equals the prior close although the day's range is 2.1% of price"
+      },
+      {
+        "date": "2012-10-25",
+        "code": "close_equals_prev_close",
+        "detail": "close 0.537813 equals the prior close although the day's range is 3.5% of price"
+      },
+      {
+        "date": "2013-01-29",
+        "code": "close_equals_prev_close",
+        "detail": "close 0.5875 equals the prior close although the day's range is 3.0% of price"
+      },
+      {
+        "date": "2022-10-05",
+        "code": "close_equals_prev_close",
+        "detail": "close 11.29 equals the prior close although the day's range is 8.8% of price"
+      },
+      {
+        "date": "2022-12-30",
+        "code": "close_equals_prev_close",
+        "detail": "close 8.65 equals the prior close although the day's range is 4.6% of price"
+      },
+      {
+        "date": "2023-07-19",
+        "code": "close_equals_prev_close",
+        "detail": "close 23.16 equals the prior close although the day's range is 2.8% of price"
+      },
+      {
+        "date": "2025-04-09",
+        "code": "big_move",
+        "detail": "close-to-close 35.2% (check for an unadjusted split before trusting it)"
+      }
+    ],
+    "rows": 4217,
+    "firstDate": "2010-03-11",
+    "lastDate": "2026-12-14"
+  },
+  "oneSourceRuns": [
+    {
+      "source": "yahoo",
+      "from": "2010-03-11",
+      "to": "2026-12-14",
+      "bars": 4217
+    }
+  ],
+  "caveats": [
+    "TQQQ comes from Yahoo alone, an aggregator, with no second source: nothing cross-checks these prices",
+    "Yahoo's splits (2:1 on 2011-02-25, 2:1 on 2012-05-11, 2:1 on 2014-01-24, 2:1 on 2017-01-12, 3:1 on 2018-05-24, 2:1 on 2021-01-21, 2:1 on 2022-01-13, 2:1 on 2025-11-20) fit the prices to the day but no issuer notice confirms them",
+    "The last bar is 2026-12-14: Yahoo's bar for 2026-12-15 had no prices when downloaded",
+    "Prices only: Close is split-adjusted but dividends are not included, so a buy-and-hold total return is understated by the dividend yield"
+  ],
+  "dataNotes": [
+    "Split check: node verify/split_grid_check.js data/raw/yahoo_tqqq_daily_20100311_20261216.csv --splits 2011-02-25:2,2012-05-11:2,2014-01-24:2,2017-01-12:2,2018-05-24:3,2021-01-21:2,2022-01-13:2,2025-11-20:2",
+    "The oldest stretch (2010-03-11 to 2011-02-24) is on a 384x basis, too coarse for the whole-cent test at six decimals (INCONCLUSIVE); every one of the eight change points itself passes, and each later stretch passes."
+  ],
+  "provenanceCounts": {
+    "yahoo": 4217
+  },
+  "output": {
+    "file": "clean/tqqq_daily.csv",
+    "rows": 4217,
+    "sha256": "e7f40b9d2ecbd6cfc943015e8ca5b3cf339a6163ed32d1cf04aa7e68bb38dfed"
+  }
+}

@@ -1,0 +1,58 @@
+{
+  "builtAt": "2026-12-16T06:12:19.424Z",
+  "config": "build_qqq.json",
+  "sources": [
+    {
+      "name": "yahoo",
+      "role": "primary",
+      "file": "raw/yahoo_qqq_daily_20100311_20261216.csv",
+      "url": "https://query1.finance.yahoo.com/v8/finance/chart/QQQ?period1=1268265600&period2=1797465600&interval=1d&events=div%7Csplit&includeAdjustedClose=true",
+      "retrievedAt": "2026-12-16T06:11:34.116Z",
+      "terms": "Aggregator, unofficial endpoint, the only source for QQQ. Not an issuer or exchange source. Raw JSON and conversion record: data/raw/yahoo_qqq_chart_20100311_20261216.json(.meta.json) and data/raw/yahoo_qqq_daily_20100311_20261216.csv.convert.json.",
+      "format": "yahoo",
+      "sha256": "6c2940cafd4077d8f15eccf5201f55d3dc1a3084efb3d72893badef844bdeb0c",
+      "bytes": 301535,
+      "rows": 4217,
+      "rejectedLines": 0,
+      "firstDate": "2010-03-11",
+      "lastDate": "2026-12-14",
+      "splitsApplied": [],
+      "splitCandidatesAfterAdjusting": []
+    }
+  ],
+  "repairs": [],
+  "reconciliations": [],
+  "notes": [],
+  "shareScale": [],
+  "validation": {
+    "errors": [],
+    "warnings": [],
+    "rows": 4217,
+    "firstDate": "2010-03-11",
+    "lastDate": "2026-12-14"
+  },
+  "oneSourceRuns": [
+    {
+      "source": "yahoo",
+      "from": "2010-03-11",
+      "to": "2026-12-14",
+      "bars": 4217
+    }
+  ],
+  "caveats": [
+    "QQQ comes from Yahoo alone, an aggregator, with no second source: nothing cross-checks these prices",
+    "The last bar is 2026-12-14: Yahoo's bar for 2026-12-15 had no prices when downloaded",
+    "Prices only: Close is split-adjusted but dividends are not included, so a buy-and-hold total return is understated by the dividend yield"
+  ],
+  "dataNotes": [
+    "No splits reported by the source over this period."
+  ],
+  "provenanceCounts": {
+    "yahoo": 4217
+  },
+  "output": {
+    "file": "clean/qqq_daily.csv",
+    "rows": 4217,
+    "sha256": "f56c3b8b197c98e58164f58425c5053ff2165571fff484bc82f14bada2945360"
+  }
+}

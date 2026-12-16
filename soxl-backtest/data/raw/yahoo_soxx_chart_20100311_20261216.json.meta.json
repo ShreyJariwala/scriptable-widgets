@@ -1,0 +1,13 @@
+{
+  "source": "yahoo",
+  "url": "https://query1.finance.yahoo.com/v8/finance/chart/SOXX?period1=1268265600&period2=1797465600&interval=1d&events=div%7Csplit&includeAdjustedClose=true",
+  "finalUrl": "https://query1.finance.yahoo.com/v8/finance/chart/SOXX?period1=1268265600&period2=1797465600&interval=1d&events=div%7Csplit&includeAdjustedClose=true",
+  "retrievedAt": "2026-12-16T06:11:33.839Z",
+  "httpStatus": 200,
+  "contentType": "application/json;charset=utf-8",
+  "bytes": 468723,
+  "sha256": "e2a19993babd2c69895dfff31a6edd4fe8b4bdb1c3fb0bc5cfc7a1f1b986f0b0",
+  "firstLine": "{\"chart\":{\"result\":[{\"meta\":{\"currency\":\"USD\",\"symbol\":\"SOXX\",\"exchangeName\":\"NGM\",\"isCMEFuture\":false,\"fullExchangeName\":\"NasdaqGM\",\"instrumentType\":\"ETF\",\"firstTradeDate\":995031000,\"regularMarketTim",
+  "looksLikeCsv": false,
+  "terms": "Aggregator, unofficial endpoint. Not an issuer or exchange source."
+}

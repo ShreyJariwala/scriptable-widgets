@@ -1,0 +1,66 @@
+{
+  "out": "clean/tqqq_daily.csv",
+  "shareScale": [
+    {
+      "date": "2011-02-25",
+      "ratio": 2,
+      "source": "Reported by Yahoo (chart API events.splits) and confirmed to the day by verify/split_grid_check.js (prices fit whole cents at the implied factor, with the change on exactly this date). No issuer notice could be reached"
+    },
+    {
+      "date": "2012-05-11",
+      "ratio": 2,
+      "source": "Reported by Yahoo (chart API events.splits) and confirmed to the day by verify/split_grid_check.js (prices fit whole cents at the implied factor, with the change on exactly this date). No issuer notice could be reached"
+    },
+    {
+      "date": "2014-01-24",
+      "ratio": 2,
+      "source": "Reported by Yahoo (chart API events.splits) and confirmed to the day by verify/split_grid_check.js (prices fit whole cents at the implied factor, with the change on exactly this date). No issuer notice could be reached"
+    },
+    {
+      "date": "2017-01-12",
+      "ratio": 2,
+      "source": "Reported by Yahoo (chart API events.splits) and confirmed to the day by verify/split_grid_check.js (prices fit whole cents at the implied factor, with the change on exactly this date). No issuer notice could be reached"
+    },
+    {
+      "date": "2018-05-24",
+      "ratio": 3,
+      "source": "Reported by Yahoo (chart API events.splits) and confirmed to the day by verify/split_grid_check.js (prices fit whole cents at the implied factor, with the change on exactly this date). No issuer notice could be reached"
+    },
+    {
+      "date": "2021-01-21",
+      "ratio": 2,
+      "source": "Reported by Yahoo (chart API events.splits) and confirmed to the day by verify/split_grid_check.js (prices fit whole cents at the implied factor, with the change on exactly this date). No issuer notice could be reached"
+    },
+    {
+      "date": "2022-01-13",
+      "ratio": 2,
+      "source": "Reported by Yahoo (chart API events.splits) and confirmed to the day by verify/split_grid_check.js (prices fit whole cents at the implied factor, with the change on exactly this date). No issuer notice could be reached"
+    },
+    {
+      "date": "2025-11-20",
+      "ratio": 2,
+      "source": "Reported by Yahoo (chart API events.splits) and confirmed to the day by verify/split_grid_check.js (prices fit whole cents at the implied factor, with the change on exactly this date). No issuer notice could be reached"
+    }
+  ],
+  "sources": [
+    {
+      "name": "yahoo",
+      "role": "primary",
+      "file": "raw/yahoo_tqqq_daily_20100311_20261216.csv",
+      "url": "https://query1.finance.yahoo.com/v8/finance/chart/TQQQ?period1=1268265600&period2=1797465600&interval=1d&events=div%7Csplit&includeAdjustedClose=true",
+      "retrievedAt": "2026-12-16T06:11:34.384Z",
+      "terms": "Aggregator, unofficial endpoint, the only source for TQQQ. Not an issuer or exchange source. Raw JSON and conversion record: data/raw/yahoo_tqqq_chart_20100311_20261216.json(.meta.json) and data/raw/yahoo_tqqq_daily_20100311_20261216.csv.convert.json.",
+      "splits": []
+    }
+  ],
+  "caveats": [
+    "TQQQ comes from Yahoo alone, an aggregator, with no second source: nothing cross-checks these prices",
+    "Yahoo's splits (2:1 on 2011-02-25, 2:1 on 2012-05-11, 2:1 on 2014-01-24, 2:1 on 2017-01-12, 3:1 on 2018-05-24, 2:1 on 2021-01-21, 2:1 on 2022-01-13, 2:1 on 2025-11-20) fit the prices to the day but no issuer notice confirms them",
+    "The last bar is 2026-12-14: Yahoo's bar for 2026-12-15 had no prices when downloaded",
+    "Prices only: Close is split-adjusted but dividends are not included, so a buy-and-hold total return is understated by the dividend yield"
+  ],
+  "notes": [
+    "Split check: node verify/split_grid_check.js data/raw/yahoo_tqqq_daily_20100311_20261216.csv --splits 2011-02-25:2,2012-05-11:2,2014-01-24:2,2017-01-12:2,2018-05-24:3,2021-01-21:2,2022-01-13:2,2025-11-20:2",
+    "The oldest stretch (2010-03-11 to 2011-02-24) is on a 384x basis, too coarse for the whole-cent test at six decimals (INCONCLUSIVE); every one of the eight change points itself passes, and each later stretch passes."
+  ]
+}

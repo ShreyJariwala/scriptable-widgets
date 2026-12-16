@@ -38,6 +38,7 @@ Index `i` is the position in `bars`; `i = 0` is the first bar.
 | `incomeMinHealth` | 0.5 | no income when H is below this |
 | `incomeMaxShare` | 0.5 | income share of proceeds is at most this |
 | `eps` | 1e-9 | tolerance added before every floor (see 5.3) |
+| `baselineMode`, `incomeWhen`, `incomeHighTol` | `'fixed'`, `'always'`, 0.05 | opt-in extensions, section 9; defaults are the card |
 
 **Per-bar input `shareScale` (optional, default 1).** The number of split-adjusted shares that make up one
 share actually held on that bar's date. Vendor prices are adjusted to today's share basis, so before a split
@@ -175,3 +176,41 @@ Exact figures from the card. Display rounding is to cents; compare with a 0.005 
   grid reruns the other two.
 * Limit fills assume you get filled whenever price touches the limit. Real queues do not.
 * `ATR%` divides by the previous close, not by `E` or the open.
+
+## 9. Opt-in extensions (not part of the card; defaults reproduce sections 1 to 8 exactly)
+
+Two options let the machine **compound** and choose **when** it harvests. They exist to test the idea that the
+card's fixed-dollar baseline is why its result grows only linearly (SPEC section 8 does not list this because the
+card never claimed to compound). With both at their defaults nothing below applies.
+
+| Key | Default | Values |
+|---|---|---|
+| `baselineMode` | `'fixed'` | `'fixed'`: B is `baseline` on every day (the card). `'scaled'`: see 9.1 |
+| `incomeWhen` | `'always'` | `'always'`: the card's income rule (4.3). `'nearHigh'`: see 9.2 |
+| `incomeHighTol` | 0.05 | used by `nearHigh`; must satisfy `0 <= incomeHighTol < 1` |
+
+### 9.1 `baselineMode = 'scaled'`
+
+The baseline is the same *share of the account* it was at the start: `baselineShare = baseline / capital`.
+Define the account value excluding banked income at a close: `V[j] = N * close[j] + OCR` (state at the end of bar `j`).
+For every bar `i >= 1` the baseline in force that day is
+
+```
+B[i] = baselineShare * V[i-1]        (V[i-1] uses N and OCR as they stood at the end of bar i-1)
+B[0] = baseline                       (bar 0's opening purchase is unchanged)
+```
+
+Everything in sections 3 and 4 that says `baseline` uses `B[i]` for bar `i`: `E = B[i] / N`, `T = B[i] * atrPct * M`,
+`H = min(1, OCR / B[i])` (also the `Hf` of 4.3, evaluated with the same `B[i]`, using OCR at the moment of the fill).
+`B[i]` is fixed for the whole day; it is not recomputed after a fill. The end-of-day `health` reported for bar `i`
+(convention 5.2) is `min(1, OCR / B[i])`. The output also records `baselineUsed = B[i]` for each day (for bar 0, `baseline`).
+`B[i]` can only be non-positive when the account is empty, in which case no orders are placed.
+
+### 9.2 `incomeWhen = 'nearHigh'`
+
+Let `Q[j] = N * close[j] + OCR + banked` (total equity at the close of bar `j`, income included) and
+`peak[i-1] = max(Q[0 .. i-1])`. Income is allowed on bar `i` only if `Q[i-1] >= (1 - incomeHighTol) * peak[i-1]`.
+On a bar where income is not allowed, every sell fill that bar has `income = 0` and all proceeds go to OCR, exactly as
+`incomeMode = 'reinvested'` would treat them. When income is allowed the rule of 4.3 applies unchanged. The test is made
+once, before the open, so a bar's two fills (4.2) see the same answer. `incomeMode = 'reinvested'` still means no income ever.
+`incomeWhen` has no effect when `incomeMode = 'reinvested'`.

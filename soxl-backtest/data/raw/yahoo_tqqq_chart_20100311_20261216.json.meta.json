@@ -1,0 +1,13 @@
+{
+  "source": "yahoo",
+  "url": "https://query1.finance.yahoo.com/v8/finance/chart/TQQQ?period1=1268265600&period2=1797465600&interval=1d&events=div%7Csplit&includeAdjustedClose=true",
+  "finalUrl": "https://query1.finance.yahoo.com/v8/finance/chart/TQQQ?period1=1268265600&period2=1797465600&interval=1d&events=div%7Csplit&includeAdjustedClose=true",
+  "retrievedAt": "2026-12-16T06:11:34.384Z",
+  "httpStatus": 200,
+  "contentType": "application/json;charset=utf-8",
+  "bytes": 476060,
+  "sha256": "7e179ec3d5633d297db58d566528bdd3c3b107aebf56ecd31d95e7719d6eef4f",
+  "firstLine": "{\"chart\":{\"result\":[{\"meta\":{\"currency\":\"USD\",\"symbol\":\"TQQQ\",\"exchangeName\":\"NGM\",\"isCMEFuture\":false,\"fullExchangeName\":\"NasdaqGM\",\"instrumentType\":\"ETF\",\"firstTradeDate\":1265898600,\"regularMarketTi",
+  "looksLikeCsv": false,
+  "terms": "Aggregator, unofficial endpoint. Not an issuer or exchange source."
+}

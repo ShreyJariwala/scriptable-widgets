@@ -1,0 +1,3045 @@
+{
+  "generatedAt": "2026-12-16 06:17 UTC",
+  "funds": [
+    {
+      "symbol": "SOXL",
+      "file": "data/clean/soxl_daily.csv",
+      "first": "2010-03-11",
+      "last": "2026-12-15",
+      "bars": 4218,
+      "caveats": [
+        "Yahoo is an aggregator, and no issuer or exchange document could be reached from this environment",
+        "Yahoo's splits (4:1 on 2015-05-20, 15:1 on 2021-03-02) fit the prices to the day but no issuer notice confirms them"
+      ]
+    },
+    {
+      "symbol": "SOXX",
+      "file": "data/clean/soxx_daily.csv",
+      "first": "2010-03-11",
+      "last": "2026-12-14",
+      "bars": 4217,
+      "caveats": [
+        "SOXX comes from Yahoo alone, an aggregator, with no second source: nothing cross-checks these prices",
+        "Yahoo's splits (3:1 on 2024-03-07, 3:1 on 2026-11-05) fit the prices to the day but no issuer notice confirms them",
+        "The last bar is 2026-12-14: Yahoo's bar for 2026-12-15 had no prices when downloaded",
+        "Prices only: Close is split-adjusted but dividends are not included, so a buy-and-hold total return is understated by the dividend yield"
+      ]
+    },
+    {
+      "symbol": "QQQ",
+      "file": "data/clean/qqq_daily.csv",
+      "first": "2010-03-11",
+      "last": "2026-12-14",
+      "bars": 4217,
+      "caveats": [
+        "QQQ comes from Yahoo alone, an aggregator, with no second source: nothing cross-checks these prices",
+        "The last bar is 2026-12-14: Yahoo's bar for 2026-12-15 had no prices when downloaded",
+        "Prices only: Close is split-adjusted but dividends are not included, so a buy-and-hold total return is understated by the dividend yield"
+      ]
+    },
+    {
+      "symbol": "TQQQ",
+      "file": "data/clean/tqqq_daily.csv",
+      "first": "2010-03-11",
+      "last": "2026-12-14",
+      "bars": 4217,
+      "caveats": [
+        "TQQQ comes from Yahoo alone, an aggregator, with no second source: nothing cross-checks these prices",
+        "Yahoo's splits (2:1 on 2011-02-25, 2:1 on 2012-05-11, 2:1 on 2014-01-24, 2:1 on 2017-01-12, 3:1 on 2018-05-24, 2:1 on 2021-01-21, 2:1 on 2022-01-13, 2:1 on 2025-11-20) fit the prices to the day but no issuer notice confirms them",
+        "The last bar is 2026-12-14: Yahoo's bar for 2026-12-15 had no prices when downloaded",
+        "Prices only: Close is split-adjusted but dividends are not included, so a buy-and-hold total return is understated by the dividend yield"
+      ]
+    }
+  ],
+  "variants": [
+    {
+      "id": "card",
+      "label": "The card (fixed $50, income taken)",
+      "cfg": {}
+    },
+    {
+      "id": "fixed-keep",
+      "label": "Fixed $50, income kept in the account",
+      "cfg": {
+        "incomeMode": "reinvested"
+      }
+    },
+    {
+      "id": "c50-none",
+      "label": "Compounding 50%, no harvest",
+      "cfg": {
+        "baselineMode": "scaled",
+        "baseline": 50,
+        "incomeMode": "reinvested"
+      }
+    },
+    {
+      "id": "c50-card",
+      "label": "Compounding 50%, harvest by the card's rule",
+      "cfg": {
+        "baselineMode": "scaled",
+        "baseline": 50
+      }
+    },
+    {
+      "id": "c50-high",
+      "label": "Compounding 50%, harvest only near a high",
+      "cfg": {
+        "baselineMode": "scaled",
+        "baseline": 50,
+        "incomeWhen": "nearHigh"
+      }
+    },
+    {
+      "id": "c70-none",
+      "label": "Compounding 70%, no harvest",
+      "cfg": {
+        "baselineMode": "scaled",
+        "baseline": 70,
+        "incomeMode": "reinvested"
+      }
+    },
+    {
+      "id": "c70-card",
+      "label": "Compounding 70%, harvest by the card's rule",
+      "cfg": {
+        "baselineMode": "scaled",
+        "baseline": 70
+      }
+    },
+    {
+      "id": "c70-high",
+      "label": "Compounding 70%, harvest only near a high",
+      "cfg": {
+        "baselineMode": "scaled",
+        "baseline": 70,
+        "incomeWhen": "nearHigh"
+      }
+    },
+    {
+      "id": "c90-none",
+      "label": "Compounding 90%, no harvest",
+      "cfg": {
+        "baselineMode": "scaled",
+        "baseline": 90,
+        "incomeMode": "reinvested"
+      }
+    },
+    {
+      "id": "c90-card",
+      "label": "Compounding 90%, harvest by the card's rule",
+      "cfg": {
+        "baselineMode": "scaled",
+        "baseline": 90
+      }
+    },
+    {
+      "id": "c90-high",
+      "label": "Compounding 90%, harvest only near a high",
+      "cfg": {
+        "baselineMode": "scaled",
+        "baseline": 90,
+        "incomeWhen": "nearHigh"
+      }
+    }
+  ],
+  "byFund": {
+    "SOXL": {
+      "first": "2010-03-11",
+      "last": "2026-12-15",
+      "bars": 4218,
+      "hold": {
+        "final": 4691.0505836575885,
+        "cagr": 0.2580410847568617,
+        "maxDD": -0.905055487053021,
+        "ddPeak": "2021-12-27",
+        "ddTrough": "2022-10-14",
+        "sharpe": 0.722138701591138,
+        "vol": 0.9442324451939702
+      },
+      "rows": [
+        {
+          "kind": "control",
+          "id": "hold",
+          "label": "Buy and hold",
+          "final": 4691.0505836575885,
+          "cagr": 0.2580410847568617,
+          "maxDD": -0.905055487053021,
+          "ddPeak": "2021-12-27",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.722138701591138,
+          "vol": 0.9442324451939702,
+          "ofHold": 1,
+          "ddVsHold": 0
+        },
+        {
+          "kind": "control",
+          "id": "static50",
+          "label": "50% in the fund, never trade",
+          "final": 2395.5252918287943,
+          "cagr": 0.20860446762197138,
+          "maxDD": -0.8978725168995977,
+          "ddPeak": "2026-06-22",
+          "ddTrough": "2026-12-15",
+          "sharpe": 0.6529373153427731,
+          "vol": 0.8410783531821585,
+          "ofHold": 0.5106585932315859,
+          "ddVsHold": 0.007182970153423285
+        },
+        {
+          "kind": "control",
+          "id": "rebal50",
+          "label": "50% in the fund, reset every quarter",
+          "final": 4432.0537175583195,
+          "cagr": 0.2537862381096905,
+          "maxDD": -0.6203905351872971,
+          "ddPeak": "2021-12-27",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.722192964559132,
+          "vol": 0.46344398042716795,
+          "ofHold": 0.9447891551198473,
+          "ddVsHold": 0.2846649518657238
+        },
+        {
+          "kind": "control",
+          "id": "static70",
+          "label": "70% in the fund, never trade",
+          "final": 3313.7354085603115,
+          "cagr": 0.23222551922334955,
+          "maxDD": -0.9016539682075431,
+          "ddPeak": "2021-12-27",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.6850886314596466,
+          "vol": 0.8828276873388996,
+          "ofHold": 0.7063951559389514,
+          "ddVsHold": 0.003401518845477902
+        },
+        {
+          "kind": "control",
+          "id": "rebal70",
+          "label": "70% in the fund, reset every quarter",
+          "final": 7557.420306895337,
+          "cagr": 0.2943418313914772,
+          "maxDD": -0.764700716961866,
+          "ddPeak": "2021-12-27",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.7267066548310673,
+          "vol": 0.6383477985086847,
+          "ofHold": 1.611029378626494,
+          "ddVsHold": 0.14035477009115493
+        },
+        {
+          "kind": "control",
+          "id": "static90",
+          "label": "90% in the fund, never trade",
+          "final": 4231.94552529183,
+          "cagr": 0.2503355568601877,
+          "maxDD": -0.9041711498321426,
+          "ddPeak": "2021-12-27",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.7105661793048841,
+          "vol": 0.9229401247387615,
+          "ofHold": 0.9021317186463171,
+          "ddVsHold": 0.0008843372208783284
+        },
+        {
+          "kind": "control",
+          "id": "rebal90",
+          "label": "90% in the fund, reset every quarter",
+          "final": 6848.89732823806,
+          "cagr": 0.28676335502356864,
+          "maxDD": -0.8669279844064406,
+          "ddPeak": "2021-12-27",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.7241892533227655,
+          "vol": 0.8313363918424329,
+          "ofHold": 1.459992214131703,
+          "ddVsHold": 0.03812750264658038
+        },
+        {
+          "kind": "machine",
+          "id": "card",
+          "label": "The card (fixed $50, income taken)",
+          "group": "card",
+          "final": 570.4349156583941,
+          "cagr": 0.10945401353324047,
+          "maxDD": -0.3447235932667193,
+          "ddPeak": "2011-02-17",
+          "ddTrough": "2011-08-19",
+          "sharpe": 0.661819638296281,
+          "vol": 0.18228667296662435,
+          "banked": 525.4897539811145,
+          "account": 44.945161677279536,
+          "trades": 1907,
+          "avgExposure": 0.6080837418256873,
+          "endExposure": 0.8254611143026205,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0.26785714285714285,
+              "medianRatio": 0.6114995733285156,
+              "worstDD": -0.7494774893239917,
+              "holdWorstDD": -0.905055487053021
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0.20833333333333334,
+              "medianRatio": 0.5298669103651897,
+              "worstDD": -0.6012797398651493,
+              "holdWorstDD": -0.905055487053021
+            }
+          ],
+          "ofHold": 0.121600674621937,
+          "ddVsHold": 0.5603318937863017
+        },
+        {
+          "kind": "machine",
+          "id": "fixed-keep",
+          "label": "Fixed $50, income kept in the account",
+          "group": "card",
+          "final": 604.2412206125205,
+          "cagr": 0.11327091334772033,
+          "maxDD": -0.33953983901397145,
+          "ddPeak": "2011-02-17",
+          "ddTrough": "2011-08-19",
+          "sharpe": 0.6823363572429976,
+          "vol": 0.18167876473210007,
+          "banked": 0,
+          "account": 604.2412206125205,
+          "trades": 1826,
+          "avgExposure": 0.1971494858223586,
+          "endExposure": 0.06395594679710602,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0.26785714285714285,
+              "medianRatio": 0.6119998147535397,
+              "worstDD": -0.7617628755776076,
+              "holdWorstDD": -0.905055487053021
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0.20833333333333334,
+              "medianRatio": 0.5628337445795941,
+              "worstDD": -0.6325783484274103,
+              "holdWorstDD": -0.905055487053021
+            }
+          ],
+          "ofHold": 0.12880722768531663,
+          "ddVsHold": 0.5655156480390495
+        },
+        {
+          "kind": "machine",
+          "id": "c50-none",
+          "label": "Compounding 50%, no harvest",
+          "group": "compounding 50%",
+          "share": 50,
+          "harvest": "none",
+          "final": 3003.452651345776,
+          "cagr": 0.22502014163323447,
+          "maxDD": -0.6151606531815941,
+          "ddPeak": "2021-12-27",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.6849757383902123,
+          "vol": 0.4372256014512086,
+          "banked": 0,
+          "account": 3003.452651345776,
+          "trades": 1028,
+          "avgExposure": 0.47869913093578637,
+          "endExposure": 0.39439770394435,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0.26785714285714285,
+              "medianRatio": 0.6709071259944227,
+              "worstDD": -0.6212251508460895,
+              "holdWorstDD": -0.905055487053021
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0.2916666666666667,
+              "medianRatio": 0.6904652179980146,
+              "worstDD": -0.6177145804251067,
+              "holdWorstDD": -0.905055487053021
+            }
+          ],
+          "ofHold": 0.640251602020458,
+          "ddVsHold": 0.2898948338714269
+        },
+        {
+          "kind": "machine",
+          "id": "c50-card",
+          "label": "Compounding 50%, harvest by the card's rule",
+          "group": "compounding 50%",
+          "share": 50,
+          "harvest": "card",
+          "final": 280.7998165578368,
+          "cagr": 0.06352530063494255,
+          "maxDD": -0.3190101058857179,
+          "ddPeak": "2011-02-17",
+          "ddTrough": "2011-08-19",
+          "sharpe": 0.5057704712736659,
+          "vol": 0.14185878279262998,
+          "banked": 268.1258507653323,
+          "account": 12.673965792504454,
+          "trades": 1138,
+          "avgExposure": 0.47996680506396033,
+          "endExposure": 0.39457158414950416,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0.21428571428571427,
+              "medianRatio": 0.5514613023195257,
+              "worstDD": -0.5588676869924154,
+              "holdWorstDD": -0.905055487053021
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0.08333333333333333,
+              "medianRatio": 0.4147414386706481,
+              "worstDD": -0.5027016404434148,
+              "holdWorstDD": -0.905055487053021
+            }
+          ],
+          "ofHold": 0.0598586204838786,
+          "ddVsHold": 0.5860453811673031
+        },
+        {
+          "kind": "machine",
+          "id": "c50-high",
+          "label": "Compounding 50%, harvest only near a high",
+          "group": "compounding 50%",
+          "share": 50,
+          "harvest": "high",
+          "final": 846.291983388194,
+          "cagr": 0.1358698143886563,
+          "maxDD": -0.3795491453788621,
+          "ddPeak": "2011-02-17",
+          "ddTrough": "2011-10-03",
+          "sharpe": 0.6703567480387178,
+          "vol": 0.22986139595799543,
+          "banked": 643.1461792264681,
+          "account": 203.14580416172586,
+          "trades": 1093,
+          "avgExposure": 0.47877122187748117,
+          "endExposure": 0.35313703023393045,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0.26785714285714285,
+              "medianRatio": 0.6110725507074217,
+              "worstDD": -0.6212251508460895,
+              "holdWorstDD": -0.905055487053021
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0.20833333333333334,
+              "medianRatio": 0.5716469060968579,
+              "worstDD": -0.5451396463409743,
+              "holdWorstDD": -0.905055487053021
+            }
+          ],
+          "ofHold": 0.18040564012173674,
+          "ddVsHold": 0.5255063416741589
+        },
+        {
+          "kind": "machine",
+          "id": "c70-none",
+          "label": "Compounding 70%, no harvest",
+          "group": "compounding 70%",
+          "share": 70,
+          "harvest": "none",
+          "final": 5604.42698576775,
+          "cagr": 0.27146266943029795,
+          "maxDD": -0.757783129444656,
+          "ddPeak": "2021-12-27",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.7020022162567191,
+          "vol": 0.6135177275981252,
+          "banked": 0,
+          "account": 5604.42698576775,
+          "trades": 914,
+          "avgExposure": 0.6687778663676026,
+          "endExposure": 0.5290995399489632,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0.32142857142857145,
+              "medianRatio": 0.8244002205676446,
+              "worstDD": -0.7604366375947886,
+              "holdWorstDD": -0.905055487053021
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0.375,
+              "medianRatio": 0.8594804591957967,
+              "worstDD": -0.760464288485668,
+              "holdWorstDD": -0.905055487053021
+            }
+          ],
+          "ofHold": 1.1947061507484336,
+          "ddVsHold": 0.147272357608365
+        },
+        {
+          "kind": "machine",
+          "id": "c70-card",
+          "label": "Compounding 70%, harvest by the card's rule",
+          "group": "compounding 70%",
+          "share": 70,
+          "harvest": "card",
+          "final": 5632.0101975581,
+          "cagr": 0.27183509565095454,
+          "maxDD": -0.7346352331109121,
+          "ddPeak": "2021-12-27",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.7059403669444702,
+          "vol": 0.5905032526169162,
+          "banked": 905.6010349789337,
+          "account": 4726.409162579166,
+          "trades": 916,
+          "avgExposure": 0.6691778691829086,
+          "endExposure": 0.519315041878407,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0.30357142857142855,
+              "medianRatio": 0.8186109364919771,
+              "worstDD": -0.7548751745156073,
+              "holdWorstDD": -0.905055487053021
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0.3333333333333333,
+              "medianRatio": 0.8442978527069575,
+              "worstDD": -0.7548751745156073,
+              "holdWorstDD": -0.905055487053021
+            }
+          ],
+          "ofHold": 1.2005861154383142,
+          "ddVsHold": 0.1704202539421089
+        },
+        {
+          "kind": "machine",
+          "id": "c70-high",
+          "label": "Compounding 70%, harvest only near a high",
+          "group": "compounding 70%",
+          "share": 70,
+          "harvest": "high",
+          "final": 5604.42698576775,
+          "cagr": 0.27146266943029795,
+          "maxDD": -0.757783129444656,
+          "ddPeak": "2021-12-27",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.7020022162567191,
+          "vol": 0.6135177275981252,
+          "banked": 0,
+          "account": 5604.42698576775,
+          "trades": 914,
+          "avgExposure": 0.6687778663676026,
+          "endExposure": 0.5290995399489632,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0.32142857142857145,
+              "medianRatio": 0.8244002205676446,
+              "worstDD": -0.7604366375947886,
+              "holdWorstDD": -0.905055487053021
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0.375,
+              "medianRatio": 0.8594804591957967,
+              "worstDD": -0.760464288485668,
+              "holdWorstDD": -0.905055487053021
+            }
+          ],
+          "ofHold": 1.1947061507484336,
+          "ddVsHold": 0.147272357608365
+        },
+        {
+          "kind": "machine",
+          "id": "c90-none",
+          "label": "Compounding 90%, no harvest",
+          "group": "compounding 90%",
+          "share": 90,
+          "harvest": "none",
+          "final": 6977.797746521299,
+          "cagr": 0.2881953606164904,
+          "maxDD": -0.8507741285724773,
+          "ddPeak": "2021-12-27",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.7202327563795909,
+          "vol": 0.783520126779125,
+          "banked": 0,
+          "account": 6977.797746521299,
+          "trades": 885,
+          "avgExposure": 0.8501007487144402,
+          "endExposure": 0.7424060652932298,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0.42857142857142855,
+              "medianRatio": 0.9459810407808648,
+              "worstDD": -0.8517669759577723,
+              "holdWorstDD": -0.905055487053021
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0.4583333333333333,
+              "medianRatio": 0.982140769078367,
+              "worstDD": -0.8517669759577723,
+              "holdWorstDD": -0.905055487053021
+            }
+          ],
+          "ofHold": 1.4874701566489494,
+          "ddVsHold": 0.05428135848054372
+        },
+        {
+          "kind": "machine",
+          "id": "c90-card",
+          "label": "Compounding 90%, harvest by the card's rule",
+          "group": "compounding 90%",
+          "share": 90,
+          "harvest": "card",
+          "final": 6977.797746521299,
+          "cagr": 0.2881953606164904,
+          "maxDD": -0.8507741285724773,
+          "ddPeak": "2021-12-27",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.7202327563795909,
+          "vol": 0.783520126779125,
+          "banked": 0,
+          "account": 6977.797746521299,
+          "trades": 885,
+          "avgExposure": 0.8501007487144402,
+          "endExposure": 0.7424060652932298,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0.42857142857142855,
+              "medianRatio": 0.9459810407808648,
+              "worstDD": -0.8517669759577723,
+              "holdWorstDD": -0.905055487053021
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0.4583333333333333,
+              "medianRatio": 0.982140769078367,
+              "worstDD": -0.8517669759577723,
+              "holdWorstDD": -0.905055487053021
+            }
+          ],
+          "ofHold": 1.4874701566489494,
+          "ddVsHold": 0.05428135848054372
+        },
+        {
+          "kind": "machine",
+          "id": "c90-high",
+          "label": "Compounding 90%, harvest only near a high",
+          "group": "compounding 90%",
+          "share": 90,
+          "harvest": "high",
+          "final": 6977.797746521299,
+          "cagr": 0.2881953606164904,
+          "maxDD": -0.8507741285724773,
+          "ddPeak": "2021-12-27",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.7202327563795909,
+          "vol": 0.783520126779125,
+          "banked": 0,
+          "account": 6977.797746521299,
+          "trades": 885,
+          "avgExposure": 0.8501007487144402,
+          "endExposure": 0.7424060652932298,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0.42857142857142855,
+              "medianRatio": 0.9459810407808648,
+              "worstDD": -0.8517669759577723,
+              "holdWorstDD": -0.905055487053021
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0.4583333333333333,
+              "medianRatio": 0.982140769078367,
+              "worstDD": -0.8517669759577723,
+              "holdWorstDD": -0.905055487053021
+            }
+          ],
+          "ofHold": 1.4874701566489494,
+          "ddVsHold": 0.05428135848054372
+        }
+      ]
+    },
+    "SOXX": {
+      "first": "2010-03-11",
+      "last": "2026-12-14",
+      "bars": 4217,
+      "hold": {
+        "final": 2404.460985130112,
+        "cagr": 0.20891038328335743,
+        "maxDD": -0.46244802197617807,
+        "ddPeak": "2021-12-27",
+        "ddTrough": "2022-10-14",
+        "sharpe": 0.7574413233691255,
+        "vol": 0.3176743542136221
+      },
+      "rows": [
+        {
+          "kind": "control",
+          "id": "hold",
+          "label": "Buy and hold",
+          "final": 2404.460985130112,
+          "cagr": 0.20891038328335743,
+          "maxDD": -0.46244802197617807,
+          "ddPeak": "2021-12-27",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.7574413233691255,
+          "vol": 0.3176743542136221,
+          "ofHold": 1,
+          "ddVsHold": 0
+        },
+        {
+          "kind": "control",
+          "id": "static50",
+          "label": "50% in the fund, never trade",
+          "final": 1252.230492565056,
+          "cagr": 0.16275951537891742,
+          "maxDD": -0.4253786853662045,
+          "ddPeak": "2021-12-27",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.7035045779580711,
+          "vol": 0.2645681349415655,
+          "ofHold": 0.5207946813482167,
+          "ddVsHold": 0.03706933660997358
+        },
+        {
+          "kind": "control",
+          "id": "rebal50",
+          "label": "50% in the fund, reset every quarter",
+          "final": 601.8732619411301,
+          "cagr": 0.11302964839436314,
+          "maxDD": -0.2551477490295735,
+          "ddPeak": "2021-12-27",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.7559717042650642,
+          "vol": 0.15854799805988234,
+          "ofHold": 0.2503152538815518,
+          "ddVsHold": 0.20730027294660458
+        },
+        {
+          "kind": "control",
+          "id": "static70",
+          "label": "70% in the fund, never trade",
+          "final": 1713.1226895910781,
+          "cagr": 0.18470476042138562,
+          "maxDD": -0.44579853186330565,
+          "ddPeak": "2021-12-27",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.7325081385531241,
+          "vol": 0.28886960282149465,
+          "ofHold": 0.7124768088089299,
+          "ddVsHold": 0.016649490112872423
+        },
+        {
+          "kind": "control",
+          "id": "rebal70",
+          "label": "70% in the fund, reset every quarter",
+          "final": 1097.0938468917684,
+          "cagr": 0.1536203130598386,
+          "maxDD": -0.34339307158601184,
+          "ddPeak": "2021-12-27",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.7572739574958255,
+          "vol": 0.22148688109695794,
+          "ofHold": 0.4562743391040723,
+          "ddVsHold": 0.11905495039016623
+        },
+        {
+          "kind": "control",
+          "id": "static90",
+          "label": "90% in the fund, never trade",
+          "final": 2174.0148866171007,
+          "cagr": 0.20166549034697767,
+          "maxDD": -0.4580132163488021,
+          "ddPeak": "2021-12-27",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.7508588425529322,
+          "vol": 0.3086787098435795,
+          "ofHold": 0.9041589362696433,
+          "ddVsHold": 0.004434805627375971
+        },
+        {
+          "kind": "control",
+          "id": "rebal90",
+          "label": "90% in the fund, reset every quarter",
+          "final": 1879.501347586359,
+          "cagr": 0.1912743012659548,
+          "maxDD": -0.4244658246724571,
+          "ddPeak": "2021-12-27",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.7575519349332629,
+          "vol": 0.2852620140635108,
+          "ofHold": 0.781672632332046,
+          "ddVsHold": 0.03798219730372099
+        },
+        {
+          "kind": "machine",
+          "id": "card",
+          "label": "The card (fixed $50, income taken)",
+          "group": "card",
+          "final": 291.3493080888211,
+          "cagr": 0.06587876383582447,
+          "maxDD": -0.14864433879802985,
+          "ddPeak": "2011-02-17",
+          "ddTrough": "2011-08-19",
+          "sharpe": 0.7643303674350955,
+          "vol": 0.08877081098861336,
+          "banked": 216.4501274447311,
+          "account": 74.89918064409001,
+          "trades": 1880,
+          "avgExposure": 0.5841095306878328,
+          "endExposure": 0.6081250842948214,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0,
+              "medianRatio": 0.7420752102384294,
+              "worstDD": -0.26796772953607606,
+              "holdWorstDD": -0.46244802197617796
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0,
+              "medianRatio": 0.605517996493999,
+              "worstDD": -0.24448204715306632,
+              "holdWorstDD": -0.46244802197617807
+            }
+          ],
+          "ofHold": 0.12117032045460924,
+          "ddVsHold": 0.3138036831781482
+        },
+        {
+          "kind": "machine",
+          "id": "fixed-keep",
+          "label": "Fixed $50, income kept in the account",
+          "group": "card",
+          "final": 291.23785953965455,
+          "cagr": 0.06585443377145173,
+          "maxDD": -0.14864433879802985,
+          "ddPeak": "2011-02-17",
+          "ddTrough": "2011-08-19",
+          "sharpe": 0.7640164579372374,
+          "vol": 0.08877821017951762,
+          "banked": 0,
+          "account": 291.23785953965455,
+          "trades": 1876,
+          "avgExposure": 0.3053515634895977,
+          "endExposure": 0.156522471289663,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0,
+              "medianRatio": 0.7420752102384298,
+              "worstDD": -0.2679677295360764,
+              "holdWorstDD": -0.46244802197617796
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0,
+              "medianRatio": 0.6055179964939992,
+              "worstDD": -0.2444820471530661,
+              "holdWorstDD": -0.46244802197617807
+            }
+          ],
+          "ofHold": 0.12112396971327645,
+          "ddVsHold": 0.3138036831781482
+        },
+        {
+          "kind": "machine",
+          "id": "c50-none",
+          "label": "Compounding 50%, no harvest",
+          "group": "compounding 50%",
+          "share": 50,
+          "harvest": "none",
+          "final": 566.362736300686,
+          "cagr": 0.10899870827420832,
+          "maxDD": -0.25065223956482274,
+          "ddPeak": "2021-12-27",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.7460209334064452,
+          "vol": 0.1550531301239656,
+          "banked": 0,
+          "account": 566.362736300686,
+          "trades": 1081,
+          "avgExposure": 0.49297783610887563,
+          "endExposure": 0.4658405388251684,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0,
+              "medianRatio": 0.7617453537855166,
+              "worstDD": -0.25154002135174425,
+              "holdWorstDD": -0.46244802197617796
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0,
+              "medianRatio": 0.6487166317068962,
+              "worstDD": -0.25160639896315584,
+              "holdWorstDD": -0.46244802197617807
+            }
+          ],
+          "ofHold": 0.23554665257753749,
+          "ddVsHold": 0.21179578241135533
+        },
+        {
+          "kind": "machine",
+          "id": "c50-card",
+          "label": "Compounding 50%, harvest by the card's rule",
+          "group": "compounding 50%",
+          "share": 50,
+          "harvest": "card",
+          "final": 249.3803481536896,
+          "cagr": 0.056033133657807044,
+          "maxDD": -0.14381895404280254,
+          "ddPeak": "2011-02-17",
+          "ddTrough": "2011-08-19",
+          "sharpe": 0.7129498335368872,
+          "vol": 0.08122993620009605,
+          "banked": 179.39608658897004,
+          "account": 69.98426156471956,
+          "trades": 1191,
+          "avgExposure": 0.4937943658046381,
+          "endExposure": 0.4596076099962953,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0,
+              "medianRatio": 0.7417503486458175,
+              "worstDD": -0.23641275597881672,
+              "holdWorstDD": -0.46244802197617796
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0,
+              "medianRatio": 0.578950674153489,
+              "worstDD": -0.2313222496832278,
+              "holdWorstDD": -0.46244802197617807
+            }
+          ],
+          "ofHold": 0.10371569748726654,
+          "ddVsHold": 0.31862906793337553
+        },
+        {
+          "kind": "machine",
+          "id": "c50-high",
+          "label": "Compounding 50%, harvest only near a high",
+          "group": "compounding 50%",
+          "share": 50,
+          "harvest": "high",
+          "final": 302.2688059817883,
+          "cagr": 0.06822113647034667,
+          "maxDD": -0.14857791352324667,
+          "ddPeak": "2011-02-17",
+          "ddTrough": "2011-08-19",
+          "sharpe": 0.7503081719676485,
+          "vol": 0.09399960020423037,
+          "banked": 186.90609690481796,
+          "account": 115.36270907697033,
+          "trades": 1193,
+          "avgExposure": 0.4936877821724541,
+          "endExposure": 0.4572549791117509,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0,
+              "medianRatio": 0.7450043130818584,
+              "worstDD": -0.2490439996249031,
+              "holdWorstDD": -0.46244802197617796
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0,
+              "medianRatio": 0.602736654331966,
+              "worstDD": -0.23840586092150473,
+              "holdWorstDD": -0.46244802197617807
+            }
+          ],
+          "ofHold": 0.12571167003794478,
+          "ddVsHold": 0.3138701084529314
+        },
+        {
+          "kind": "machine",
+          "id": "c70-none",
+          "label": "Compounding 70%, no harvest",
+          "group": "compounding 70%",
+          "share": 70,
+          "harvest": "none",
+          "final": 1048.9512938446956,
+          "cagr": 0.15053590596558042,
+          "maxDD": -0.3350277467390368,
+          "ddPeak": "2021-12-27",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.7556527267202414,
+          "vol": 0.2171482743171197,
+          "banked": 0,
+          "account": 1048.9512938446956,
+          "trades": 939,
+          "avgExposure": 0.6895169919517917,
+          "endExposure": 0.6538748314808649,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0,
+              "medianRatio": 0.85010151056668,
+              "worstDD": -0.336731975001203,
+              "holdWorstDD": -0.46244802197617796
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0,
+              "medianRatio": 0.7763259173129142,
+              "worstDD": -0.336731975001203,
+              "holdWorstDD": -0.46244802197617807
+            }
+          ],
+          "ofHold": 0.43625215810600226,
+          "ddVsHold": 0.12742027523714128
+        },
+        {
+          "kind": "machine",
+          "id": "c70-card",
+          "label": "Compounding 70%, harvest by the card's rule",
+          "group": "compounding 70%",
+          "share": 70,
+          "harvest": "card",
+          "final": 1049.1836880031312,
+          "cagr": 0.15055111220156214,
+          "maxDD": -0.3350277467390368,
+          "ddPeak": "2021-12-27",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.7557223901717335,
+          "vol": 0.2171447098425513,
+          "banked": 7.417676283842554,
+          "account": 1041.7660117192886,
+          "trades": 939,
+          "avgExposure": 0.6895328972644642,
+          "endExposure": 0.6584162360849378,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0,
+              "medianRatio": 0.85010151056668,
+              "worstDD": -0.336731975001203,
+              "holdWorstDD": -0.46244802197617796
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0,
+              "medianRatio": 0.7763259173129142,
+              "worstDD": -0.336731975001203,
+              "holdWorstDD": -0.46244802197617807
+            }
+          ],
+          "ofHold": 0.4363488093554394,
+          "ddVsHold": 0.12742027523714128
+        },
+        {
+          "kind": "machine",
+          "id": "c70-high",
+          "label": "Compounding 70%, harvest only near a high",
+          "group": "compounding 70%",
+          "share": 70,
+          "harvest": "high",
+          "final": 1048.9512938446956,
+          "cagr": 0.15053590596558042,
+          "maxDD": -0.3350277467390368,
+          "ddPeak": "2021-12-27",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.7556527267202414,
+          "vol": 0.2171482743171197,
+          "banked": 0,
+          "account": 1048.9512938446956,
+          "trades": 939,
+          "avgExposure": 0.6895169919517917,
+          "endExposure": 0.6538748314808649,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0,
+              "medianRatio": 0.85010151056668,
+              "worstDD": -0.336731975001203,
+              "holdWorstDD": -0.46244802197617796
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0,
+              "medianRatio": 0.7763259173129142,
+              "worstDD": -0.336731975001203,
+              "holdWorstDD": -0.46244802197617807
+            }
+          ],
+          "ofHold": 0.43625215810600226,
+          "ddVsHold": 0.12742027523714128
+        },
+        {
+          "kind": "machine",
+          "id": "c90-none",
+          "label": "Compounding 90%, no harvest",
+          "group": "compounding 90%",
+          "share": 90,
+          "harvest": "none",
+          "final": 1760.3107638533486,
+          "cagr": 0.18662691849135515,
+          "maxDD": -0.41605110904814346,
+          "ddPeak": "2021-12-27",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.7566939176761457,
+          "vol": 0.2775347303813024,
+          "banked": 0,
+          "account": 1760.3107638533486,
+          "trades": 945,
+          "avgExposure": 0.8814315151045107,
+          "endExposure": 0.8348452046249129,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0,
+              "medianRatio": 0.9416543356257616,
+              "worstDD": -0.41737923553110867,
+              "holdWorstDD": -0.46244802197617796
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0,
+              "medianRatio": 0.9090117817271859,
+              "worstDD": -0.41737923553110867,
+              "holdWorstDD": -0.46244802197617807
+            }
+          ],
+          "ofHold": 0.7321020281633279,
+          "ddVsHold": 0.046396912928034606
+        },
+        {
+          "kind": "machine",
+          "id": "c90-card",
+          "label": "Compounding 90%, harvest by the card's rule",
+          "group": "compounding 90%",
+          "share": 90,
+          "harvest": "card",
+          "final": 1760.3107638533486,
+          "cagr": 0.18662691849135515,
+          "maxDD": -0.41605110904814346,
+          "ddPeak": "2021-12-27",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.7566939176761457,
+          "vol": 0.2775347303813024,
+          "banked": 0,
+          "account": 1760.3107638533486,
+          "trades": 945,
+          "avgExposure": 0.8814315151045107,
+          "endExposure": 0.8348452046249129,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0,
+              "medianRatio": 0.9416543356257616,
+              "worstDD": -0.41737923553110867,
+              "holdWorstDD": -0.46244802197617796
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0,
+              "medianRatio": 0.9090117817271859,
+              "worstDD": -0.41737923553110867,
+              "holdWorstDD": -0.46244802197617807
+            }
+          ],
+          "ofHold": 0.7321020281633279,
+          "ddVsHold": 0.046396912928034606
+        },
+        {
+          "kind": "machine",
+          "id": "c90-high",
+          "label": "Compounding 90%, harvest only near a high",
+          "group": "compounding 90%",
+          "share": 90,
+          "harvest": "high",
+          "final": 1760.3107638533486,
+          "cagr": 0.18662691849135515,
+          "maxDD": -0.41605110904814346,
+          "ddPeak": "2021-12-27",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.7566939176761457,
+          "vol": 0.2775347303813024,
+          "banked": 0,
+          "account": 1760.3107638533486,
+          "trades": 945,
+          "avgExposure": 0.8814315151045107,
+          "endExposure": 0.8348452046249129,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0,
+              "medianRatio": 0.9416543356257616,
+              "worstDD": -0.41737923553110867,
+              "holdWorstDD": -0.46244802197617796
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0,
+              "medianRatio": 0.9090117817271859,
+              "worstDD": -0.41737923553110867,
+              "holdWorstDD": -0.46244802197617807
+            }
+          ],
+          "ofHold": 0.7321020281633279,
+          "ddVsHold": 0.046396912928034606
+        }
+      ]
+    },
+    "QQQ": {
+      "first": "2010-03-11",
+      "last": "2026-12-14",
+      "bars": 4217,
+      "hold": {
+        "final": 1342.5413824364348,
+        "cagr": 0.16760052221999389,
+        "maxDD": -0.3561721516911842,
+        "ddPeak": "2021-11-19",
+        "ddTrough": "2022-12-28",
+        "sharpe": 0.8472161902867367,
+        "vol": 0.20908892612350788
+      },
+      "rows": [
+        {
+          "kind": "control",
+          "id": "hold",
+          "label": "Buy and hold",
+          "final": 1342.5413824364348,
+          "cagr": 0.16760052221999389,
+          "maxDD": -0.3561721516911842,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-12-28",
+          "sharpe": 0.8472161902867367,
+          "vol": 0.20908892612350788,
+          "ofHold": 1,
+          "ddVsHold": 0
+        },
+        {
+          "kind": "control",
+          "id": "static50",
+          "label": "50% in the fund, never trade",
+          "final": 721.2706912182174,
+          "cagr": 0.1251119898194566,
+          "maxDD": -0.31901116699057863,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-12-28",
+          "sharpe": 0.793763647244155,
+          "vol": 0.16620584411097772,
+          "ofHold": 0.5372427998526648,
+          "ddVsHold": 0.03716098470060558
+        },
+        {
+          "kind": "control",
+          "id": "rebal50",
+          "label": "50% in the fund, reset every quarter",
+          "final": 401.56152454689595,
+          "cagr": 0.08647811346623979,
+          "maxDD": -0.1897877977924035,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-12-28",
+          "sharpe": 0.8523150414228111,
+          "vol": 0.10381332645279959,
+          "ofHold": 0.29910550974461947,
+          "ddVsHold": 0.1663843538987807
+        },
+        {
+          "kind": "control",
+          "id": "static70",
+          "label": "70% in the fund, never trade",
+          "final": 969.7789677055043,
+          "cagr": 0.14516152213908784,
+          "maxDD": -0.3392363067480937,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-12-28",
+          "sharpe": 0.8219820692159747,
+          "vol": 0.18636878719122754,
+          "ofHold": 0.7223456799115988,
+          "ddVsHold": 0.016935844943090528
+        },
+        {
+          "kind": "control",
+          "id": "rebal70",
+          "label": "70% in the fund, reset every quarter",
+          "final": 664.8578238088933,
+          "cagr": 0.11965839838519776,
+          "maxDD": -0.25902885143806875,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-12-28",
+          "sharpe": 0.8504706927324319,
+          "vol": 0.1456207755086693,
+          "ofHold": 0.4952233372518573,
+          "ddVsHold": 0.09714330025311546
+        },
+        {
+          "kind": "control",
+          "id": "static90",
+          "label": "90% in the fund, never trade",
+          "final": 1218.2872441927911,
+          "cagr": 0.16085469696222,
+          "maxDD": -0.35162107953479826,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-12-28",
+          "sharpe": 0.8404364709016207,
+          "vol": 0.20216831696616241,
+          "ofHold": 0.9074485599705329,
+          "ddVsHold": 0.004551072156385949
+        },
+        {
+          "kind": "control",
+          "id": "rebal90",
+          "label": "90% in the fund, reset every quarter",
+          "final": 1069.7186640155348,
+          "cagr": 0.15188242714828282,
+          "maxDD": -0.3246650011874924,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-12-28",
+          "sharpe": 0.8483596992452949,
+          "vol": 0.1878060484547683,
+          "ofHold": 0.7967863620518102,
+          "ddVsHold": 0.031507150503691794
+        },
+        {
+          "kind": "machine",
+          "id": "card",
+          "label": "The card (fixed $50, income taken)",
+          "group": "card",
+          "final": 243.04099622802147,
+          "cagr": 0.054412059512525035,
+          "maxDD": -0.09215631087136866,
+          "ddPeak": "2021-12-27",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.868588546348349,
+          "vol": 0.06342029269330202,
+          "banked": 162.2949853270942,
+          "account": 80.74601090092729,
+          "trades": 1841,
+          "avgExposure": 0.5561047112751292,
+          "endExposure": 0.5867958893622822,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0,
+              "medianRatio": 0.7861815126807292,
+              "worstDD": -0.19359154813411472,
+              "holdWorstDD": -0.3561721516911842
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0,
+              "medianRatio": 0.659826308274081,
+              "worstDD": -0.18594549976745134,
+              "holdWorstDD": -0.3561721516911842
+            }
+          ],
+          "ofHold": 0.18103054357024911,
+          "ddVsHold": 0.26401584081981555
+        },
+        {
+          "kind": "machine",
+          "id": "fixed-keep",
+          "label": "Fixed $50, income kept in the account",
+          "group": "card",
+          "final": 243.0409962280213,
+          "cagr": 0.054412059512525035,
+          "maxDD": -0.09215631087136811,
+          "ddPeak": "2021-12-27",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.8685885463483475,
+          "vol": 0.06342029269330199,
+          "banked": 0,
+          "account": 243.0409962280213,
+          "trades": 1841,
+          "avgExposure": 0.31055578386178234,
+          "endExposure": 0.19495240726635626,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0,
+              "medianRatio": 0.786181512680729,
+              "worstDD": -0.1935915481341146,
+              "holdWorstDD": -0.3561721516911842
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0,
+              "medianRatio": 0.6598263082740811,
+              "worstDD": -0.18594549976745145,
+              "holdWorstDD": -0.3561721516911842
+            }
+          ],
+          "ofHold": 0.18103054357024898,
+          "ddVsHold": 0.2640158408198161
+        },
+        {
+          "kind": "machine",
+          "id": "c50-none",
+          "label": "Compounding 50%, no harvest",
+          "group": "compounding 50%",
+          "share": 50,
+          "harvest": "none",
+          "final": 389.5423426514491,
+          "cagr": 0.0845100954765059,
+          "maxDD": -0.1875584868176814,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.8424463649586229,
+          "vol": 0.10274115938238287,
+          "banked": 0,
+          "account": 389.5423426514491,
+          "trades": 1070,
+          "avgExposure": 0.4956232899438115,
+          "endExposure": 0.48599307791963153,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0,
+              "medianRatio": 0.7998892150785311,
+              "worstDD": -0.1875558182728293,
+              "holdWorstDD": -0.3561721516911842
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0,
+              "medianRatio": 0.6934090332556024,
+              "worstDD": -0.18763702743076982,
+              "holdWorstDD": -0.3561721516911842
+            }
+          ],
+          "ofHold": 0.2901529500301215,
+          "ddVsHold": 0.16861366487350282
+        },
+        {
+          "kind": "machine",
+          "id": "c50-card",
+          "label": "Compounding 50%, harvest by the card's rule",
+          "group": "compounding 50%",
+          "share": 50,
+          "harvest": "card",
+          "final": 237.64934462196211,
+          "cagr": 0.05300172773538714,
+          "maxDD": -0.09684842256001647,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-10-14",
+          "sharpe": 0.8481670755147872,
+          "vol": 0.06336236344526308,
+          "banked": 144.2660114974252,
+          "account": 93.3833331245369,
+          "trades": 1214,
+          "avgExposure": 0.49625679728222444,
+          "endExposure": 0.4830190236430529,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0,
+              "medianRatio": 0.7824466530607608,
+              "worstDD": -0.18055568402998545,
+              "holdWorstDD": -0.3561721516911842
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0,
+              "medianRatio": 0.6465227596322809,
+              "worstDD": -0.17755475104375673,
+              "holdWorstDD": -0.3561721516911842
+            }
+          ],
+          "ofHold": 0.17701453953745375,
+          "ddVsHold": 0.25932372913116775
+        },
+        {
+          "kind": "machine",
+          "id": "c50-high",
+          "label": "Compounding 50%, harvest only near a high",
+          "group": "compounding 50%",
+          "share": 50,
+          "harvest": "high",
+          "final": 245.97873833276458,
+          "cagr": 0.05516817029996024,
+          "maxDD": -0.1003280808121596,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-12-28",
+          "sharpe": 0.856382455095569,
+          "vol": 0.06530477844000011,
+          "banked": 139.000552579134,
+          "account": 106.97818575363058,
+          "trades": 1212,
+          "avgExposure": 0.49616598303637904,
+          "endExposure": 0.4825862731992532,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0,
+              "medianRatio": 0.7825512394699425,
+              "worstDD": -0.18426515286830325,
+              "holdWorstDD": -0.3561721516911842
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0,
+              "medianRatio": 0.6601129900128777,
+              "worstDD": -0.18100308457435244,
+              "holdWorstDD": -0.3561721516911842
+            }
+          ],
+          "ofHold": 0.18321873839476296,
+          "ddVsHold": 0.2558440708790246
+        },
+        {
+          "kind": "machine",
+          "id": "c70-none",
+          "label": "Compounding 70%, no harvest",
+          "group": "compounding 70%",
+          "share": 70,
+          "harvest": "none",
+          "final": 645.1484788204928,
+          "cagr": 0.1176499798997861,
+          "maxDD": -0.2564526057387193,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-12-28",
+          "sharpe": 0.8461870474313437,
+          "vol": 0.1439442810695053,
+          "banked": 0,
+          "account": 645.1484788204928,
+          "trades": 915,
+          "avgExposure": 0.6933616643271767,
+          "endExposure": 0.6828336607511387,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0,
+              "medianRatio": 0.8755809301062313,
+              "worstDD": -0.2564586001463497,
+              "holdWorstDD": -0.3561721516911842
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0,
+              "medianRatio": 0.8034267047563017,
+              "worstDD": -0.2574333366685778,
+              "holdWorstDD": -0.3561721516911842
+            }
+          ],
+          "ofHold": 0.48054271343925486,
+          "ddVsHold": 0.0997195459524649
+        },
+        {
+          "kind": "machine",
+          "id": "c70-card",
+          "label": "Compounding 70%, harvest by the card's rule",
+          "group": "compounding 70%",
+          "share": 70,
+          "harvest": "card",
+          "final": 645.1484788204928,
+          "cagr": 0.1176499798997861,
+          "maxDD": -0.2564526057387193,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-12-28",
+          "sharpe": 0.8461870474313437,
+          "vol": 0.1439442810695053,
+          "banked": 0,
+          "account": 645.1484788204928,
+          "trades": 915,
+          "avgExposure": 0.6933616643271767,
+          "endExposure": 0.6828336607511387,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0,
+              "medianRatio": 0.8755809301062313,
+              "worstDD": -0.2564586001463497,
+              "holdWorstDD": -0.3561721516911842
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0,
+              "medianRatio": 0.8034267047563017,
+              "worstDD": -0.2574333366685778,
+              "holdWorstDD": -0.3561721516911842
+            }
+          ],
+          "ofHold": 0.48054271343925486,
+          "ddVsHold": 0.0997195459524649
+        },
+        {
+          "kind": "machine",
+          "id": "c70-high",
+          "label": "Compounding 70%, harvest only near a high",
+          "group": "compounding 70%",
+          "share": 70,
+          "harvest": "high",
+          "final": 645.1484788204928,
+          "cagr": 0.1176499798997861,
+          "maxDD": -0.2564526057387193,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-12-28",
+          "sharpe": 0.8461870474313437,
+          "vol": 0.1439442810695053,
+          "banked": 0,
+          "account": 645.1484788204928,
+          "trades": 915,
+          "avgExposure": 0.6933616643271767,
+          "endExposure": 0.6828336607511387,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0,
+              "medianRatio": 0.8755809301062313,
+              "worstDD": -0.2564586001463497,
+              "holdWorstDD": -0.3561721516911842
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0,
+              "medianRatio": 0.8034267047563017,
+              "worstDD": -0.2574333366685778,
+              "holdWorstDD": -0.3561721516911842
+            }
+          ],
+          "ofHold": 0.48054271343925486,
+          "ddVsHold": 0.0997195459524649
+        },
+        {
+          "kind": "machine",
+          "id": "c90-none",
+          "label": "Compounding 90%, no harvest",
+          "group": "compounding 90%",
+          "share": 90,
+          "harvest": "none",
+          "final": 1034.2084739311645,
+          "cagr": 0.14956470537247446,
+          "maxDD": -0.32026136215819623,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-12-28",
+          "sharpe": 0.849529805965844,
+          "vol": 0.18443002569016168,
+          "banked": 0,
+          "account": 1034.2084739311645,
+          "trades": 869,
+          "avgExposure": 0.8879750222918052,
+          "endExposure": 0.8744706232753064,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0,
+              "medianRatio": 0.9535910514158228,
+              "worstDD": -0.3203261675381258,
+              "holdWorstDD": -0.3561721516911842
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0,
+              "medianRatio": 0.9250048202936958,
+              "worstDD": -0.32053646721435824,
+              "holdWorstDD": -0.3561721516911842
+            }
+          ],
+          "ofHold": 0.7703363840109644,
+          "ddVsHold": 0.035910789532987986
+        },
+        {
+          "kind": "machine",
+          "id": "c90-card",
+          "label": "Compounding 90%, harvest by the card's rule",
+          "group": "compounding 90%",
+          "share": 90,
+          "harvest": "card",
+          "final": 1034.2084739311645,
+          "cagr": 0.14956470537247446,
+          "maxDD": -0.32026136215819623,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-12-28",
+          "sharpe": 0.849529805965844,
+          "vol": 0.18443002569016168,
+          "banked": 0,
+          "account": 1034.2084739311645,
+          "trades": 869,
+          "avgExposure": 0.8879750222918052,
+          "endExposure": 0.8744706232753064,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0,
+              "medianRatio": 0.9535910514158228,
+              "worstDD": -0.3203261675381258,
+              "holdWorstDD": -0.3561721516911842
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0,
+              "medianRatio": 0.9250048202936958,
+              "worstDD": -0.32053646721435824,
+              "holdWorstDD": -0.3561721516911842
+            }
+          ],
+          "ofHold": 0.7703363840109644,
+          "ddVsHold": 0.035910789532987986
+        },
+        {
+          "kind": "machine",
+          "id": "c90-high",
+          "label": "Compounding 90%, harvest only near a high",
+          "group": "compounding 90%",
+          "share": 90,
+          "harvest": "high",
+          "final": 1034.2084739311645,
+          "cagr": 0.14956470537247446,
+          "maxDD": -0.32026136215819623,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-12-28",
+          "sharpe": 0.849529805965844,
+          "vol": 0.18443002569016168,
+          "banked": 0,
+          "account": 1034.2084739311645,
+          "trades": 869,
+          "avgExposure": 0.8879750222918052,
+          "endExposure": 0.8744706232753064,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0,
+              "medianRatio": 0.9535910514158228,
+              "worstDD": -0.3203261675381258,
+              "holdWorstDD": -0.3561721516911842
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0,
+              "medianRatio": 0.9250048202936958,
+              "worstDD": -0.32053646721435824,
+              "holdWorstDD": -0.3561721516911842
+            }
+          ],
+          "ofHold": 0.7703363840109644,
+          "ddVsHold": 0.035910789532987986
+        }
+      ]
+    },
+    "TQQQ": {
+      "first": "2010-03-11",
+      "last": "2026-12-14",
+      "bars": 4217,
+      "hold": {
+        "final": 16329.526199141643,
+        "cagr": 0.35528350868202474,
+        "maxDD": -0.8175454442813593,
+        "ddPeak": "2021-11-19",
+        "ddTrough": "2022-12-28",
+        "sharpe": 0.8052592441875284,
+        "vol": 0.6183451167043506
+      },
+      "rows": [
+        {
+          "kind": "control",
+          "id": "hold",
+          "label": "Buy and hold",
+          "final": 16329.526199141643,
+          "cagr": 0.35528350868202474,
+          "maxDD": -0.8175454442813593,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-12-28",
+          "sharpe": 0.8052592441875284,
+          "vol": 0.6183451167043506,
+          "ofHold": 1,
+          "ddVsHold": 0
+        },
+        {
+          "kind": "control",
+          "id": "static50",
+          "label": "50% in the fund, never trade",
+          "final": 8214.76309957082,
+          "cagr": 0.300853322613825,
+          "maxDD": -0.8125944987588098,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-12-28",
+          "sharpe": 0.7523248621319587,
+          "vol": 0.5643486462919276,
+          "ofHold": 0.5030619381965061,
+          "ddVsHold": 0.004950945522549488
+        },
+        {
+          "kind": "control",
+          "id": "rebal50",
+          "label": "50% in the fund, reset every quarter",
+          "final": 2958.842338370938,
+          "cagr": 0.22396750156491585,
+          "maxDD": -0.5182095682648852,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-12-28",
+          "sharpe": 0.8248352199029947,
+          "vol": 0.30053062431597816,
+          "ofHold": 0.1811958474659521,
+          "ddVsHold": 0.29933587601647416
+        },
+        {
+          "kind": "control",
+          "id": "static70",
+          "label": "70% in the fund, never trade",
+          "final": 11460.668339399152,
+          "cagr": 0.3269554018380869,
+          "maxDD": -0.8154162423940038,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-12-28",
+          "sharpe": 0.7794112363884148,
+          "vol": 0.5878720781762046,
+          "ofHold": 0.7018371629179038,
+          "ddVsHold": 0.0021292018873555474
+        },
+        {
+          "kind": "control",
+          "id": "rebal70",
+          "label": "70% in the fund, reset every quarter",
+          "final": 7219.291918497474,
+          "cagr": 0.29086632985770233,
+          "maxDD": -0.659578542609605,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-12-28",
+          "sharpe": 0.8188838356736243,
+          "vol": 0.4218816835261289,
+          "ofHold": 0.44210051353951435,
+          "ddVsHold": 0.1579669016717543
+        },
+        {
+          "kind": "control",
+          "id": "static90",
+          "label": "90% in the fund, never trade",
+          "final": 14706.57357922748,
+          "cagr": 0.3468455652654483,
+          "maxDD": -0.8169923619858084,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-12-28",
+          "sharpe": 0.7979879583735675,
+          "vol": 0.6084855032428154,
+          "ofHold": 0.9006123876393014,
+          "ddVsHold": 0.0005530822955509551
+        },
+        {
+          "kind": "control",
+          "id": "rebal90",
+          "label": "90% in the fund, reset every quarter",
+          "final": 13417.120355478488,
+          "cagr": 0.33949206290425815,
+          "maxDD": -0.771357864676655,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-12-28",
+          "sharpe": 0.8102701287110328,
+          "vol": 0.5498583731455927,
+          "ofHold": 0.8216478660712002,
+          "ddVsHold": 0.04618757960470432
+        },
+        {
+          "kind": "machine",
+          "id": "card",
+          "label": "The card (fixed $50, income taken)",
+          "group": "card",
+          "final": 470.9097248200705,
+          "cagr": 0.09685374560995452,
+          "maxDD": -0.21391828772332266,
+          "ddPeak": "2010-04-23",
+          "ddTrough": "2010-07-02",
+          "sharpe": 0.8026881970943426,
+          "vol": 0.12514411548272264,
+          "banked": 407.983405521304,
+          "account": 62.9263192987665,
+          "trades": 1938,
+          "avgExposure": 0.5870104138331342,
+          "endExposure": 0.6989691340905951,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0.17857142857142858,
+              "medianRatio": 0.5598766683998837,
+              "worstDD": -0.6094284311358056,
+              "holdWorstDD": -0.8175454442813594
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0.020833333333333332,
+              "medianRatio": 0.4010191675358708,
+              "worstDD": -0.5353359164842769,
+              "holdWorstDD": -0.8175454442813594
+            }
+          ],
+          "ofHold": 0.028837929470655662,
+          "ddVsHold": 0.6036271565580367
+        },
+        {
+          "kind": "machine",
+          "id": "fixed-keep",
+          "label": "Fixed $50, income kept in the account",
+          "group": "card",
+          "final": 480.0160844650608,
+          "cagr": 0.09810785441965408,
+          "maxDD": -0.21391828772332278,
+          "ddPeak": "2010-04-23",
+          "ddTrough": "2010-07-02",
+          "sharpe": 0.8103984890472885,
+          "vol": 0.12540655942604054,
+          "banked": 0,
+          "account": 480.0160844650608,
+          "trades": 1876,
+          "avgExposure": 0.19725018167720287,
+          "endExposure": 0.0909702670052999,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0.17857142857142858,
+              "medianRatio": 0.5598766683998835,
+              "worstDD": -0.5962917431692599,
+              "holdWorstDD": -0.8175454442813594
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0.020833333333333332,
+              "medianRatio": 0.4010191675358708,
+              "worstDD": -0.5137663421355806,
+              "holdWorstDD": -0.8175454442813594
+            }
+          ],
+          "ofHold": 0.029395591679218024,
+          "ddVsHold": 0.6036271565580366
+        },
+        {
+          "kind": "machine",
+          "id": "c50-none",
+          "label": "Compounding 50%, no harvest",
+          "group": "compounding 50%",
+          "share": 50,
+          "harvest": "none",
+          "final": 2348.4925021230415,
+          "cagr": 0.20721285915016008,
+          "maxDD": -0.5127665730133315,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-12-28",
+          "sharpe": 0.7911754088752055,
+          "vol": 0.29306283653570825,
+          "banked": 0,
+          "account": 2348.4925021230415,
+          "trades": 1081,
+          "avgExposure": 0.4865182434313832,
+          "endExposure": 0.44818212503428356,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0.17857142857142858,
+              "medianRatio": 0.6197097463588054,
+              "worstDD": -0.5179786523582568,
+              "holdWorstDD": -0.8175454442813594
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0.020833333333333332,
+              "medianRatio": 0.51113627055778,
+              "worstDD": -0.5179786523582568,
+              "holdWorstDD": -0.8175454442813594
+            }
+          ],
+          "ofHold": 0.14381877792917772,
+          "ddVsHold": 0.30477887126802783
+        },
+        {
+          "kind": "machine",
+          "id": "c50-card",
+          "label": "Compounding 50%, harvest by the card's rule",
+          "group": "compounding 50%",
+          "share": 50,
+          "harvest": "card",
+          "final": 391.5025157585079,
+          "cagr": 0.08483491706382762,
+          "maxDD": -0.21776626111655317,
+          "ddPeak": "2010-04-23",
+          "ddTrough": "2010-07-02",
+          "sharpe": 0.74090900487546,
+          "vol": 0.11980111832127,
+          "banked": 344.08354527828044,
+          "account": 47.41897048022747,
+          "trades": 1190,
+          "avgExposure": 0.488147963162718,
+          "endExposure": 0.45478493716672014,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0.125,
+              "medianRatio": 0.5223280956829479,
+              "worstDD": -0.4742259787649602,
+              "holdWorstDD": -0.8175454442813594
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0.020833333333333332,
+              "medianRatio": 0.36650228148843134,
+              "worstDD": -0.44930796191447786,
+              "holdWorstDD": -0.8175454442813594
+            }
+          ],
+          "ofHold": 0.023975130140584677,
+          "ddVsHold": 0.5997791831648062
+        },
+        {
+          "kind": "machine",
+          "id": "c50-high",
+          "label": "Compounding 50%, harvest only near a high",
+          "group": "compounding 50%",
+          "share": 50,
+          "harvest": "high",
+          "final": 642.0504701747745,
+          "cagr": 0.11732905151022877,
+          "maxDD": -0.21425012462581627,
+          "ddPeak": "2010-04-23",
+          "ddTrough": "2010-07-02",
+          "sharpe": 0.8055846056556739,
+          "vol": 0.1524209309226168,
+          "banked": 473.6673824137839,
+          "account": 168.3830877609907,
+          "trades": 1173,
+          "avgExposure": 0.4875950438329076,
+          "endExposure": 0.4403169258424125,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0.17857142857142858,
+              "medianRatio": 0.5658776517036093,
+              "worstDD": -0.49906060988236733,
+              "holdWorstDD": -0.8175454442813594
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0.020833333333333332,
+              "medianRatio": 0.4042821776252713,
+              "worstDD": -0.47209178668901863,
+              "holdWorstDD": -0.8175454442813594
+            }
+          ],
+          "ofHold": 0.03931837717425774,
+          "ddVsHold": 0.6032953196555431
+        },
+        {
+          "kind": "machine",
+          "id": "c70-none",
+          "label": "Compounding 70%, no harvest",
+          "group": "compounding 70%",
+          "share": 70,
+          "harvest": "none",
+          "final": 6086.146184289784,
+          "cagr": 0.27778331339425,
+          "maxDD": -0.6517986686836511,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-12-28",
+          "sharpe": 0.8020964579476982,
+          "vol": 0.41373261118434307,
+          "banked": 0,
+          "account": 6086.146184289784,
+          "trades": 862,
+          "avgExposure": 0.6827304493479918,
+          "endExposure": 0.6422530393117271,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0.19642857142857142,
+              "medianRatio": 0.7673967332464369,
+              "worstDD": -0.6528319018108564,
+              "holdWorstDD": -0.8175454442813594
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0.10416666666666667,
+              "medianRatio": 0.6827441782164274,
+              "worstDD": -0.6528319018108564,
+              "holdWorstDD": -0.8175454442813594
+            }
+          ],
+          "ofHold": 0.3727080694239433,
+          "ddVsHold": 0.16574677559770823
+        },
+        {
+          "kind": "machine",
+          "id": "c70-card",
+          "label": "Compounding 70%, harvest by the card's rule",
+          "group": "compounding 70%",
+          "share": 70,
+          "harvest": "card",
+          "final": 5948.020318810015,
+          "cagr": 0.27603441412036056,
+          "maxDD": -0.6524739460822817,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-12-28",
+          "sharpe": 0.8003323600050865,
+          "vol": 0.41207063286641543,
+          "banked": 117.54271653623874,
+          "account": 5830.477602273776,
+          "trades": 852,
+          "avgExposure": 0.683026501789529,
+          "endExposure": 0.6358840281259238,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0.19642857142857142,
+              "medianRatio": 0.76436341301507,
+              "worstDD": -0.6525681739039879,
+              "holdWorstDD": -0.8175454442813594
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0.10416666666666667,
+              "medianRatio": 0.6794397096817825,
+              "worstDD": -0.6525681739039879,
+              "holdWorstDD": -0.8175454442813594
+            }
+          ],
+          "ofHold": 0.36424941215518375,
+          "ddVsHold": 0.16507149819907763
+        },
+        {
+          "kind": "machine",
+          "id": "c70-high",
+          "label": "Compounding 70%, harvest only near a high",
+          "group": "compounding 70%",
+          "share": 70,
+          "harvest": "high",
+          "final": 6086.146184289784,
+          "cagr": 0.27778331339425,
+          "maxDD": -0.6517986686836511,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-12-28",
+          "sharpe": 0.8020964579476982,
+          "vol": 0.41373261118434307,
+          "banked": 0,
+          "account": 6086.146184289784,
+          "trades": 862,
+          "avgExposure": 0.6827304493479918,
+          "endExposure": 0.6422530393117271,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0.19642857142857142,
+              "medianRatio": 0.7673967332464369,
+              "worstDD": -0.6528319018108564,
+              "holdWorstDD": -0.8175454442813594
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0.10416666666666667,
+              "medianRatio": 0.6827441782164274,
+              "worstDD": -0.6528319018108564,
+              "holdWorstDD": -0.8175454442813594
+            }
+          ],
+          "ofHold": 0.3727080694239433,
+          "ddVsHold": 0.16574677559770823
+        },
+        {
+          "kind": "machine",
+          "id": "c90-none",
+          "label": "Compounding 90%, no harvest",
+          "group": "compounding 90%",
+          "share": 90,
+          "harvest": "none",
+          "final": 11612.093938049757,
+          "cagr": 0.32799498498472723,
+          "maxDD": -0.7534564162403391,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-12-28",
+          "sharpe": 0.8050948403770348,
+          "vol": 0.5278225437858479,
+          "banked": 0,
+          "account": 11612.093938049757,
+          "trades": 696,
+          "avgExposure": 0.8679795174120277,
+          "endExposure": 0.8362236827654358,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0.21428571428571427,
+              "medianRatio": 0.9081128215795771,
+              "worstDD": -0.7586936196382315,
+              "holdWorstDD": -0.8175454442813594
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0.16666666666666666,
+              "medianRatio": 0.8701821381846742,
+              "worstDD": -0.7586936196382315,
+              "holdWorstDD": -0.8175454442813594
+            }
+          ],
+          "ofHold": 0.7111102794066458,
+          "ddVsHold": 0.06408902804102024
+        },
+        {
+          "kind": "machine",
+          "id": "c90-card",
+          "label": "Compounding 90%, harvest by the card's rule",
+          "group": "compounding 90%",
+          "share": 90,
+          "harvest": "card",
+          "final": 11612.093938049757,
+          "cagr": 0.32799498498472723,
+          "maxDD": -0.7534564162403391,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-12-28",
+          "sharpe": 0.8050948403770348,
+          "vol": 0.5278225437858479,
+          "banked": 0,
+          "account": 11612.093938049757,
+          "trades": 696,
+          "avgExposure": 0.8679795174120277,
+          "endExposure": 0.8362236827654358,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0.21428571428571427,
+              "medianRatio": 0.9081128215795771,
+              "worstDD": -0.7586936196382315,
+              "holdWorstDD": -0.8175454442813594
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0.16666666666666666,
+              "medianRatio": 0.8701821381846742,
+              "worstDD": -0.7586936196382315,
+              "holdWorstDD": -0.8175454442813594
+            }
+          ],
+          "ofHold": 0.7111102794066458,
+          "ddVsHold": 0.06408902804102024
+        },
+        {
+          "kind": "machine",
+          "id": "c90-high",
+          "label": "Compounding 90%, harvest only near a high",
+          "group": "compounding 90%",
+          "share": 90,
+          "harvest": "high",
+          "final": 11612.093938049757,
+          "cagr": 0.32799498498472723,
+          "maxDD": -0.7534564162403391,
+          "ddPeak": "2021-11-19",
+          "ddTrough": "2022-12-28",
+          "sharpe": 0.8050948403770348,
+          "vol": 0.5278225437858479,
+          "banked": 0,
+          "account": 11612.093938049757,
+          "trades": 696,
+          "avgExposure": 0.8679795174120277,
+          "endExposure": 0.8362236827654358,
+          "rolling": [
+            {
+              "years": 3,
+              "windows": 56,
+              "beatHold": 0.21428571428571427,
+              "medianRatio": 0.9081128215795771,
+              "worstDD": -0.7586936196382315,
+              "holdWorstDD": -0.8175454442813594
+            },
+            {
+              "years": 5,
+              "windows": 48,
+              "beatHold": 0.16666666666666666,
+              "medianRatio": 0.8701821381846742,
+              "worstDD": -0.7586936196382315,
+              "holdWorstDD": -0.8175454442813594
+            }
+          ],
+          "ofHold": 0.7111102794066458,
+          "ddVsHold": 0.06408902804102024
+        }
+      ]
+    }
+  },
+  "cross": [
+    {
+      "id": "hold",
+      "label": "Buy and hold",
+      "kind": "control",
+      "medianOfHold": 1,
+      "worstOfHold": 1,
+      "fundsAhead": 0,
+      "funds": 4,
+      "worstDD": -0.905055487053021,
+      "medianDD": -0.6399967331287687,
+      "medianSharpe": 0.7813502837783269,
+      "byFund": {
+        "SOXL": {
+          "final": 4691.0505836575885,
+          "ofHold": 1,
+          "maxDD": -0.905055487053021,
+          "sharpe": 0.722138701591138
+        },
+        "SOXX": {
+          "final": 2404.460985130112,
+          "ofHold": 1,
+          "maxDD": -0.46244802197617807,
+          "sharpe": 0.7574413233691255
+        },
+        "QQQ": {
+          "final": 1342.5413824364348,
+          "ofHold": 1,
+          "maxDD": -0.3561721516911842,
+          "sharpe": 0.8472161902867367
+        },
+        "TQQQ": {
+          "final": 16329.526199141643,
+          "ofHold": 1,
+          "maxDD": -0.8175454442813593,
+          "sharpe": 0.8052592441875284
+        }
+      }
+    },
+    {
+      "id": "static50",
+      "label": "50% in the fund, never trade",
+      "kind": "control",
+      "medianOfHold": 0.5157266372899013,
+      "worstOfHold": 0.5030619381965061,
+      "fundsAhead": 0,
+      "funds": 4,
+      "worstDD": -0.8978725168995977,
+      "medianDD": -0.6189865920625072,
+      "medianSharpe": 0.7279147200450149,
+      "byFund": {
+        "SOXL": {
+          "final": 2395.5252918287943,
+          "ofHold": 0.5106585932315859,
+          "maxDD": -0.8978725168995977,
+          "sharpe": 0.6529373153427731
+        },
+        "SOXX": {
+          "final": 1252.230492565056,
+          "ofHold": 0.5207946813482167,
+          "maxDD": -0.4253786853662045,
+          "sharpe": 0.7035045779580711
+        },
+        "QQQ": {
+          "final": 721.2706912182174,
+          "ofHold": 0.5372427998526648,
+          "maxDD": -0.31901116699057863,
+          "sharpe": 0.793763647244155
+        },
+        "TQQQ": {
+          "final": 8214.76309957082,
+          "ofHold": 0.5030619381965061,
+          "maxDD": -0.8125944987588098,
+          "sharpe": 0.7523248621319587
+        }
+      }
+    },
+    {
+      "id": "rebal50",
+      "label": "50% in the fund, reset every quarter",
+      "kind": "control",
+      "medianOfHold": 0.2747103818130856,
+      "worstOfHold": 0.1811958474659521,
+      "fundsAhead": 0,
+      "funds": 4,
+      "worstDD": -0.6203905351872971,
+      "medianDD": -0.38667865864722933,
+      "medianSharpe": 0.7904034620840295,
+      "byFund": {
+        "SOXL": {
+          "final": 4432.0537175583195,
+          "ofHold": 0.9447891551198473,
+          "maxDD": -0.6203905351872971,
+          "sharpe": 0.722192964559132
+        },
+        "SOXX": {
+          "final": 601.8732619411301,
+          "ofHold": 0.2503152538815518,
+          "maxDD": -0.2551477490295735,
+          "sharpe": 0.7559717042650642
+        },
+        "QQQ": {
+          "final": 401.56152454689595,
+          "ofHold": 0.29910550974461947,
+          "maxDD": -0.1897877977924035,
+          "sharpe": 0.8523150414228111
+        },
+        "TQQQ": {
+          "final": 2958.842338370938,
+          "ofHold": 0.1811958474659521,
+          "maxDD": -0.5182095682648852,
+          "sharpe": 0.8248352199029947
+        }
+      }
+    },
+    {
+      "id": "static70",
+      "label": "70% in the fund, never trade",
+      "kind": "control",
+      "medianOfHold": 0.7094359823739407,
+      "worstOfHold": 0.7018371629179038,
+      "fundsAhead": 0,
+      "funds": 4,
+      "worstDD": -0.9016539682075431,
+      "medianDD": -0.6306073871286547,
+      "medianSharpe": 0.7559596874707695,
+      "byFund": {
+        "SOXL": {
+          "final": 3313.7354085603115,
+          "ofHold": 0.7063951559389514,
+          "maxDD": -0.9016539682075431,
+          "sharpe": 0.6850886314596466
+        },
+        "SOXX": {
+          "final": 1713.1226895910781,
+          "ofHold": 0.7124768088089299,
+          "maxDD": -0.44579853186330565,
+          "sharpe": 0.7325081385531241
+        },
+        "QQQ": {
+          "final": 969.7789677055043,
+          "ofHold": 0.7223456799115988,
+          "maxDD": -0.3392363067480937,
+          "sharpe": 0.8219820692159747
+        },
+        "TQQQ": {
+          "final": 11460.668339399152,
+          "ofHold": 0.7018371629179038,
+          "maxDD": -0.8154162423940038,
+          "sharpe": 0.7794112363884148
+        }
+      }
+    },
+    {
+      "id": "rebal70",
+      "label": "70% in the fund, reset every quarter",
+      "kind": "control",
+      "medianOfHold": 0.47574883817796476,
+      "worstOfHold": 0.44210051353951435,
+      "fundsAhead": 1,
+      "funds": 4,
+      "worstDD": -0.764700716961866,
+      "medianDD": -0.5014858070978084,
+      "medianSharpe": 0.788078896584725,
+      "byFund": {
+        "SOXL": {
+          "final": 7557.420306895337,
+          "ofHold": 1.611029378626494,
+          "maxDD": -0.764700716961866,
+          "sharpe": 0.7267066548310673
+        },
+        "SOXX": {
+          "final": 1097.0938468917684,
+          "ofHold": 0.4562743391040723,
+          "maxDD": -0.34339307158601184,
+          "sharpe": 0.7572739574958255
+        },
+        "QQQ": {
+          "final": 664.8578238088933,
+          "ofHold": 0.4952233372518573,
+          "maxDD": -0.25902885143806875,
+          "sharpe": 0.8504706927324319
+        },
+        "TQQQ": {
+          "final": 7219.291918497474,
+          "ofHold": 0.44210051353951435,
+          "maxDD": -0.659578542609605,
+          "sharpe": 0.8188838356736243
+        }
+      }
+    },
+    {
+      "id": "static90",
+      "label": "90% in the fund, never trade",
+      "kind": "control",
+      "medianOfHold": 0.9031453274579802,
+      "worstOfHold": 0.9006123876393014,
+      "fundsAhead": 0,
+      "funds": 4,
+      "worstDD": -0.9041711498321426,
+      "medianDD": -0.6375027891673053,
+      "medianSharpe": 0.7744234004632499,
+      "byFund": {
+        "SOXL": {
+          "final": 4231.94552529183,
+          "ofHold": 0.9021317186463171,
+          "maxDD": -0.9041711498321426,
+          "sharpe": 0.7105661793048841
+        },
+        "SOXX": {
+          "final": 2174.0148866171007,
+          "ofHold": 0.9041589362696433,
+          "maxDD": -0.4580132163488021,
+          "sharpe": 0.7508588425529322
+        },
+        "QQQ": {
+          "final": 1218.2872441927911,
+          "ofHold": 0.9074485599705329,
+          "maxDD": -0.35162107953479826,
+          "sharpe": 0.8404364709016207
+        },
+        "TQQQ": {
+          "final": 14706.57357922748,
+          "ofHold": 0.9006123876393014,
+          "maxDD": -0.8169923619858084,
+          "sharpe": 0.7979879583735675
+        }
+      }
+    },
+    {
+      "id": "rebal90",
+      "label": "90% in the fund, reset every quarter",
+      "kind": "control",
+      "medianOfHold": 0.8092171140615052,
+      "worstOfHold": 0.781672632332046,
+      "fundsAhead": 1,
+      "funds": 4,
+      "worstDD": -0.8669279844064406,
+      "medianDD": -0.597911844674556,
+      "medianSharpe": 0.7839110318221478,
+      "byFund": {
+        "SOXL": {
+          "final": 6848.89732823806,
+          "ofHold": 1.459992214131703,
+          "maxDD": -0.8669279844064406,
+          "sharpe": 0.7241892533227655
+        },
+        "SOXX": {
+          "final": 1879.501347586359,
+          "ofHold": 0.781672632332046,
+          "maxDD": -0.4244658246724571,
+          "sharpe": 0.7575519349332629
+        },
+        "QQQ": {
+          "final": 1069.7186640155348,
+          "ofHold": 0.7967863620518102,
+          "maxDD": -0.3246650011874924,
+          "sharpe": 0.8483596992452949
+        },
+        "TQQQ": {
+          "final": 13417.120355478488,
+          "ofHold": 0.8216478660712002,
+          "maxDD": -0.771357864676655,
+          "sharpe": 0.8102701287110328
+        }
+      }
+    },
+    {
+      "id": "card",
+      "label": "The card (fixed $50, income taken)",
+      "kind": "machine",
+      "group": "card",
+      "medianOfHold": 0.12138549753827312,
+      "worstOfHold": 0.028837929470655662,
+      "fundsAhead": 0,
+      "funds": 4,
+      "worstDD": -0.3447235932667193,
+      "medianDD": -0.18128131326067626,
+      "medianSharpe": 0.783509282264719,
+      "byFund": {
+        "SOXL": {
+          "final": 570.4349156583941,
+          "ofHold": 0.121600674621937,
+          "maxDD": -0.3447235932667193,
+          "sharpe": 0.661819638296281
+        },
+        "SOXX": {
+          "final": 291.3493080888211,
+          "ofHold": 0.12117032045460924,
+          "maxDD": -0.14864433879802985,
+          "sharpe": 0.7643303674350955
+        },
+        "QQQ": {
+          "final": 243.04099622802147,
+          "ofHold": 0.18103054357024911,
+          "maxDD": -0.09215631087136866,
+          "sharpe": 0.868588546348349
+        },
+        "TQQQ": {
+          "final": 470.9097248200705,
+          "ofHold": 0.028837929470655662,
+          "maxDD": -0.21391828772332266,
+          "sharpe": 0.8026881970943426
+        }
+      }
+    },
+    {
+      "id": "fixed-keep",
+      "label": "Fixed $50, income kept in the account",
+      "kind": "machine",
+      "group": "card",
+      "medianOfHold": 0.12496559869929655,
+      "worstOfHold": 0.029395591679218024,
+      "fundsAhead": 0,
+      "funds": 4,
+      "worstDD": -0.33953983901397145,
+      "medianDD": -0.1812813132606763,
+      "medianSharpe": 0.7872074734922629,
+      "byFund": {
+        "SOXL": {
+          "final": 604.2412206125205,
+          "ofHold": 0.12880722768531663,
+          "maxDD": -0.33953983901397145,
+          "sharpe": 0.6823363572429976
+        },
+        "SOXX": {
+          "final": 291.23785953965455,
+          "ofHold": 0.12112396971327645,
+          "maxDD": -0.14864433879802985,
+          "sharpe": 0.7640164579372374
+        },
+        "QQQ": {
+          "final": 243.0409962280213,
+          "ofHold": 0.18103054357024898,
+          "maxDD": -0.09215631087136811,
+          "sharpe": 0.8685885463483475
+        },
+        "TQQQ": {
+          "final": 480.0160844650608,
+          "ofHold": 0.029395591679218024,
+          "maxDD": -0.21391828772332278,
+          "sharpe": 0.8103984890472885
+        }
+      }
+    },
+    {
+      "id": "c50-none",
+      "label": "Compounding 50%, no harvest",
+      "kind": "machine",
+      "group": "compounding 50%",
+      "medianOfHold": 0.2628498013038295,
+      "worstOfHold": 0.14381877792917772,
+      "fundsAhead": 0,
+      "funds": 4,
+      "worstDD": -0.6151606531815941,
+      "medianDD": -0.3817094062890771,
+      "medianSharpe": 0.7685981711408254,
+      "byFund": {
+        "SOXL": {
+          "final": 3003.452651345776,
+          "ofHold": 0.640251602020458,
+          "maxDD": -0.6151606531815941,
+          "sharpe": 0.6849757383902123
+        },
+        "SOXX": {
+          "final": 566.362736300686,
+          "ofHold": 0.23554665257753749,
+          "maxDD": -0.25065223956482274,
+          "sharpe": 0.7460209334064452
+        },
+        "QQQ": {
+          "final": 389.5423426514491,
+          "ofHold": 0.2901529500301215,
+          "maxDD": -0.1875584868176814,
+          "sharpe": 0.8424463649586229
+        },
+        "TQQQ": {
+          "final": 2348.4925021230415,
+          "ofHold": 0.14381877792917772,
+          "maxDD": -0.5127665730133315,
+          "sharpe": 0.7911754088752055
+        }
+      }
+    },
+    {
+      "id": "c50-card",
+      "label": "Compounding 50%, harvest by the card's rule",
+      "kind": "machine",
+      "group": "compounding 50%",
+      "medianOfHold": 0.08178715898557257,
+      "worstOfHold": 0.023975130140584677,
+      "fundsAhead": 0,
+      "funds": 4,
+      "worstDD": -0.3190101058857179,
+      "medianDD": -0.18079260757967786,
+      "medianSharpe": 0.7269294192061736,
+      "byFund": {
+        "SOXL": {
+          "final": 280.7998165578368,
+          "ofHold": 0.0598586204838786,
+          "maxDD": -0.3190101058857179,
+          "sharpe": 0.5057704712736659
+        },
+        "SOXX": {
+          "final": 249.3803481536896,
+          "ofHold": 0.10371569748726654,
+          "maxDD": -0.14381895404280254,
+          "sharpe": 0.7129498335368872
+        },
+        "QQQ": {
+          "final": 237.64934462196211,
+          "ofHold": 0.17701453953745375,
+          "maxDD": -0.09684842256001647,
+          "sharpe": 0.8481670755147872
+        },
+        "TQQQ": {
+          "final": 391.5025157585079,
+          "ofHold": 0.023975130140584677,
+          "maxDD": -0.21776626111655317,
+          "sharpe": 0.74090900487546
+        }
+      }
+    },
+    {
+      "id": "c50-high",
+      "label": "Compounding 50%, harvest only near a high",
+      "kind": "machine",
+      "group": "compounding 50%",
+      "medianOfHold": 0.15305865507984076,
+      "worstOfHold": 0.03931837717425774,
+      "fundsAhead": 0,
+      "funds": 4,
+      "worstDD": -0.3795491453788621,
+      "medianDD": -0.18141401907453147,
+      "medianSharpe": 0.7779463888116612,
+      "byFund": {
+        "SOXL": {
+          "final": 846.291983388194,
+          "ofHold": 0.18040564012173674,
+          "maxDD": -0.3795491453788621,
+          "sharpe": 0.6703567480387178
+        },
+        "SOXX": {
+          "final": 302.2688059817883,
+          "ofHold": 0.12571167003794478,
+          "maxDD": -0.14857791352324667,
+          "sharpe": 0.7503081719676485
+        },
+        "QQQ": {
+          "final": 245.97873833276458,
+          "ofHold": 0.18321873839476296,
+          "maxDD": -0.1003280808121596,
+          "sharpe": 0.856382455095569
+        },
+        "TQQQ": {
+          "final": 642.0504701747745,
+          "ofHold": 0.03931837717425774,
+          "maxDD": -0.21425012462581627,
+          "sharpe": 0.8055846056556739
+        }
+      }
+    },
+    {
+      "id": "c70-none",
+      "label": "Compounding 70%, no harvest",
+      "kind": "machine",
+      "group": "compounding 70%",
+      "medianOfHold": 0.4583974357726286,
+      "worstOfHold": 0.3727080694239433,
+      "fundsAhead": 1,
+      "funds": 4,
+      "worstDD": -0.757783129444656,
+      "medianDD": -0.49341320771134395,
+      "medianSharpe": 0.7788745923339698,
+      "byFund": {
+        "SOXL": {
+          "final": 5604.42698576775,
+          "ofHold": 1.1947061507484336,
+          "maxDD": -0.757783129444656,
+          "sharpe": 0.7020022162567191
+        },
+        "SOXX": {
+          "final": 1048.9512938446956,
+          "ofHold": 0.43625215810600226,
+          "maxDD": -0.3350277467390368,
+          "sharpe": 0.7556527267202414
+        },
+        "QQQ": {
+          "final": 645.1484788204928,
+          "ofHold": 0.48054271343925486,
+          "maxDD": -0.2564526057387193,
+          "sharpe": 0.8461870474313437
+        },
+        "TQQQ": {
+          "final": 6086.146184289784,
+          "ofHold": 0.3727080694239433,
+          "maxDD": -0.6517986686836511,
+          "sharpe": 0.8020964579476982
+        }
+      }
+    },
+    {
+      "id": "c70-card",
+      "label": "Compounding 70%, harvest by the card's rule",
+      "kind": "machine",
+      "group": "compounding 70%",
+      "medianOfHold": 0.45844576139734716,
+      "worstOfHold": 0.36424941215518375,
+      "fundsAhead": 1,
+      "funds": 4,
+      "worstDD": -0.7346352331109121,
+      "medianDD": -0.49375084641065925,
+      "medianSharpe": 0.7780273750884099,
+      "byFund": {
+        "SOXL": {
+          "final": 5632.0101975581,
+          "ofHold": 1.2005861154383142,
+          "maxDD": -0.7346352331109121,
+          "sharpe": 0.7059403669444702
+        },
+        "SOXX": {
+          "final": 1049.1836880031312,
+          "ofHold": 0.4363488093554394,
+          "maxDD": -0.3350277467390368,
+          "sharpe": 0.7557223901717335
+        },
+        "QQQ": {
+          "final": 645.1484788204928,
+          "ofHold": 0.48054271343925486,
+          "maxDD": -0.2564526057387193,
+          "sharpe": 0.8461870474313437
+        },
+        "TQQQ": {
+          "final": 5948.020318810015,
+          "ofHold": 0.36424941215518375,
+          "maxDD": -0.6524739460822817,
+          "sharpe": 0.8003323600050865
+        }
+      }
+    },
+    {
+      "id": "c70-high",
+      "label": "Compounding 70%, harvest only near a high",
+      "kind": "machine",
+      "group": "compounding 70%",
+      "medianOfHold": 0.4583974357726286,
+      "worstOfHold": 0.3727080694239433,
+      "fundsAhead": 1,
+      "funds": 4,
+      "worstDD": -0.757783129444656,
+      "medianDD": -0.49341320771134395,
+      "medianSharpe": 0.7788745923339698,
+      "byFund": {
+        "SOXL": {
+          "final": 5604.42698576775,
+          "ofHold": 1.1947061507484336,
+          "maxDD": -0.757783129444656,
+          "sharpe": 0.7020022162567191
+        },
+        "SOXX": {
+          "final": 1048.9512938446956,
+          "ofHold": 0.43625215810600226,
+          "maxDD": -0.3350277467390368,
+          "sharpe": 0.7556527267202414
+        },
+        "QQQ": {
+          "final": 645.1484788204928,
+          "ofHold": 0.48054271343925486,
+          "maxDD": -0.2564526057387193,
+          "sharpe": 0.8461870474313437
+        },
+        "TQQQ": {
+          "final": 6086.146184289784,
+          "ofHold": 0.3727080694239433,
+          "maxDD": -0.6517986686836511,
+          "sharpe": 0.8020964579476982
+        }
+      }
+    },
+    {
+      "id": "c90-none",
+      "label": "Compounding 90%, no harvest",
+      "kind": "machine",
+      "group": "compounding 90%",
+      "medianOfHold": 0.7512192060871461,
+      "worstOfHold": 0.7111102794066458,
+      "fundsAhead": 1,
+      "funds": 4,
+      "worstDD": -0.8507741285724773,
+      "medianDD": -0.5847537626442413,
+      "medianSharpe": 0.7808943790265903,
+      "byFund": {
+        "SOXL": {
+          "final": 6977.797746521299,
+          "ofHold": 1.4874701566489494,
+          "maxDD": -0.8507741285724773,
+          "sharpe": 0.7202327563795909
+        },
+        "SOXX": {
+          "final": 1760.3107638533486,
+          "ofHold": 0.7321020281633279,
+          "maxDD": -0.41605110904814346,
+          "sharpe": 0.7566939176761457
+        },
+        "QQQ": {
+          "final": 1034.2084739311645,
+          "ofHold": 0.7703363840109644,
+          "maxDD": -0.32026136215819623,
+          "sharpe": 0.849529805965844
+        },
+        "TQQQ": {
+          "final": 11612.093938049757,
+          "ofHold": 0.7111102794066458,
+          "maxDD": -0.7534564162403391,
+          "sharpe": 0.8050948403770348
+        }
+      }
+    },
+    {
+      "id": "c90-card",
+      "label": "Compounding 90%, harvest by the card's rule",
+      "kind": "machine",
+      "group": "compounding 90%",
+      "medianOfHold": 0.7512192060871461,
+      "worstOfHold": 0.7111102794066458,
+      "fundsAhead": 1,
+      "funds": 4,
+      "worstDD": -0.8507741285724773,
+      "medianDD": -0.5847537626442413,
+      "medianSharpe": 0.7808943790265903,
+      "byFund": {
+        "SOXL": {
+          "final": 6977.797746521299,
+          "ofHold": 1.4874701566489494,
+          "maxDD": -0.8507741285724773,
+          "sharpe": 0.7202327563795909
+        },
+        "SOXX": {
+          "final": 1760.3107638533486,
+          "ofHold": 0.7321020281633279,
+          "maxDD": -0.41605110904814346,
+          "sharpe": 0.7566939176761457
+        },
+        "QQQ": {
+          "final": 1034.2084739311645,
+          "ofHold": 0.7703363840109644,
+          "maxDD": -0.32026136215819623,
+          "sharpe": 0.849529805965844
+        },
+        "TQQQ": {
+          "final": 11612.093938049757,
+          "ofHold": 0.7111102794066458,
+          "maxDD": -0.7534564162403391,
+          "sharpe": 0.8050948403770348
+        }
+      }
+    },
+    {
+      "id": "c90-high",
+      "label": "Compounding 90%, harvest only near a high",
+      "kind": "machine",
+      "group": "compounding 90%",
+      "medianOfHold": 0.7512192060871461,
+      "worstOfHold": 0.7111102794066458,
+      "fundsAhead": 1,
+      "funds": 4,
+      "worstDD": -0.8507741285724773,
+      "medianDD": -0.5847537626442413,
+      "medianSharpe": 0.7808943790265903,
+      "byFund": {
+        "SOXL": {
+          "final": 6977.797746521299,
+          "ofHold": 1.4874701566489494,
+          "maxDD": -0.8507741285724773,
+          "sharpe": 0.7202327563795909
+        },
+        "SOXX": {
+          "final": 1760.3107638533486,
+          "ofHold": 0.7321020281633279,
+          "maxDD": -0.41605110904814346,
+          "sharpe": 0.7566939176761457
+        },
+        "QQQ": {
+          "final": 1034.2084739311645,
+          "ofHold": 0.7703363840109644,
+          "maxDD": -0.32026136215819623,
+          "sharpe": 0.849529805965844
+        },
+        "TQQQ": {
+          "final": 11612.093938049757,
+          "ofHold": 0.7111102794066458,
+          "maxDD": -0.7534564162403391,
+          "sharpe": 0.8050948403770348
+        }
+      }
+    }
+  ]
+}

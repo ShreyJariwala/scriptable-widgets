@@ -1,0 +1,35 @@
+{
+  "convertedBy": "tools/yahoo_to_csv.js",
+  "convertedAt": "2026-12-16T06:11:39.123Z",
+  "sourceFile": "yahoo_soxx_chart_20100311_20261216.json",
+  "sourceSha256": "e2a19993babd2c69895dfff31a6edd4fe8b4bdb1c3fb0bc5cfc7a1f1b986f0b0",
+  "outputSha256": "ba09116a0492a2185843ae3219309d2f84cf2c7bf39ab7df4fa41abbd0b5cc0a",
+  "symbol": "SOXX",
+  "exchange": "NasdaqGM",
+  "timezone": "America/New_York",
+  "currency": "USD",
+  "rowsInSource": 4218,
+  "rowsWritten": 4217,
+  "skippedNullRows": [
+    "2026-12-15"
+  ],
+  "firstDate": "2010-03-11",
+  "lastDate": "2026-12-14",
+  "splitEventsReportedBySource": [
+    {
+      "date": "2024-03-07",
+      "numerator": 3,
+      "denominator": 1,
+      "splitRatio": "3:1",
+      "epoch": 1709821800
+    },
+    {
+      "date": "2026-11-05",
+      "numerator": 3,
+      "denominator": 1,
+      "splitRatio": "3:1",
+      "epoch": 1793889000
+    }
+  ],
+  "dividendEventCount": 65
+}
