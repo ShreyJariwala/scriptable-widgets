@@ -1,0 +1,11 @@
+{
+  "name": "soxl-core-position-backtest",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Backtest of the Complete Core Position Trading System on daily SOXL history. Price-only, no dependencies.",
+  "scripts": {
+    "test": "node --test \"test/*.test.js\"",
+    "backtest": "node src/run.js"
+  },
+  "engines": { "node": ">=20" }
+}

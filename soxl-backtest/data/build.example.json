@@ -1,0 +1,39 @@
+{
+  "out": "clean/soxl_daily.csv",
+  "sources": [
+    {
+      "name": "nasdaq",
+      "role": "primary",
+      "file": "raw/nasdaq_soxl_10y_user_download.csv",
+      "url": "https://www.nasdaq.com/market-activity/etf/soxl/historical",
+      "retrievedAt": "FILL IN (ISO time of the download)",
+      "splits": []
+    },
+    {
+      "name": "stooq",
+      "role": "fill",
+      "file": "raw/stooq_soxl_daily.csv",
+      "url": "https://stooq.com/q/d/?s=soxl.us",
+      "retrievedAt": "FILL IN",
+      "splits": [
+        { "date": "YYYY-MM-DD first day at the new price", "ratio": 0, "source": "issuer notice or SEC filing this was verified against" }
+      ]
+    },
+    {
+      "name": "yahoo",
+      "role": "repair",
+      "file": "raw/yahoo_soxl_daily.csv",
+      "url": "https://finance.yahoo.com/quote/SOXL/history/",
+      "retrievedAt": "FILL IN",
+      "splits": []
+    },
+    {
+      "name": "alphavantage",
+      "role": "crosscheck",
+      "file": "raw/alphavantage_soxl_daily.csv",
+      "url": "https://www.alphavantage.co/stock_api_landing/",
+      "retrievedAt": "FILL IN",
+      "splits": []
+    }
+  ]
+}
