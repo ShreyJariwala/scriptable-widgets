@@ -31,11 +31,11 @@ function yearTable(items) {
   return table(['Year', ...items.map((i) => i.name)], rows);
 }
 
-function stressTableMd(rows) {
+function stressTableMd(rows, symbol) {
   const out = rows.map((r) => r.covered
     ? [r.name, `${r.from} to ${r.to}${r.partial ? ' (partial)' : ''}`, pct(r.priceChange), pct(r.strategy), pct(r.buyHold), pct(r.staticSplit), pct(r.strategyMaxDD), pct(r.minHealth, 0), pct(r.endHealth, 0), String(r.fills)]
     : [r.name, `${r.from} to ${r.to}`, 'not in data', '', '', '', '', '', '', '']);
-  return table(['Window', 'Covered', 'SOXL price', 'Strategy', 'Buy & hold', 'Static 50/50', 'Strategy max DD in window', 'Min health', 'End health', 'Fills'], out);
+  return table(['Window', 'Covered', `${symbol || 'SOXL'} price`, 'Strategy', 'Buy & hold', 'Static 50/50', 'Strategy max DD in window', 'Min health', 'End health', 'Fills'], out);
 }
 
 function oatTable(rows) {
@@ -74,7 +74,7 @@ function buildReport(R) {
     ['Final shares / cash (OCR) / health', `${num(s.finalShares, 4)} / ${usd(s.finalCash)} / ${pct(s.finalHealth, 1)}`],
   ]), '');
   push('## 4. Calendar-year returns', '', yearTable(R.series), '', '`*` partial year.', '');
-  push('## 5. Stress windows', '', 'Window bounds were picked by the analyst, not read from a data source. Strategy and benchmark returns are inside the window of the full-history run (the account carries whatever state it had entering).', '', stressTableMd(R.stress), '');
+  push('## 5. Stress windows', '', 'Window bounds were picked by the analyst, not read from a data source. Strategy and benchmark returns are inside the window of the full-history run (the account carries whatever state it had entering).', '', stressTableMd(R.stress, R.symbol), '');
   push('## 6. Fill-order and slippage variants', '', R.fillTable, '');
   push('## 7. One-parameter-at-a-time sensitivity', '', oatTable(R.oat), '');
   const g = R.gridSummary;

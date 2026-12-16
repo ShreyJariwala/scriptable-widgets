@@ -105,7 +105,8 @@ noscript{display:block;background:var(--warnbg);color:var(--warnink);padding:10p
 .why{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px;margin:10px 0}.why>div{background:var(--band);border-radius:8px;padding:8px 12px;font-size:13px}.why .wh{display:block;font-weight:600;margin-bottom:2px}
 `;
 
-function buildMachineHtml({ title, banner, bars, cfg, generatedAt, dataLabel, facts }) {
+function buildMachineHtml({ title, banner, bars, cfg, generatedAt, dataLabel, facts, symbol }) {
+  const SYM = symbol || 'SOXL';
   const safe = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
   const barsCompact = bars.map((b) => [b.date, b.open, b.high, b.low, b.close, b.shareScale === undefined ? 1 : b.shareScale]);
   const bundle = `var __mods={};function __def(n,f){var m={exports:{}};f(m,m.exports,function(r){return __mods[r.replace('./','')];});__mods[n]=m.exports;}
@@ -114,7 +115,7 @@ __def('machine_calc',function(module,exports,require){${read('machine_calc.js')}
 
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${CSS}${EXTRA}</style></head><body><main>
 <h1>The machine room</h1>
-<p class="sub">Watch a rules-only investing machine run one trading day at a time, on real SOXL prices. ${esc(dataLabel)} &middot; generated ${esc(generatedAt)}</p>
+<p class="sub">Watch a rules-only investing machine run one trading day at a time, on real ${esc(SYM)} prices. ${esc(dataLabel)} &middot; generated ${esc(generatedAt)}</p>
 ${banner ? `<div class="banner" role="note"><b>Read first.</b> ${esc(banner)}</div>` : ''}
 <noscript>This page runs the strategy in your browser, so it needs JavaScript turned on.</noscript>
 
@@ -159,7 +160,7 @@ ${banner ? `<div class="banner" role="note"><b>Read first.</b> ${esc(banner)}</d
 
 <section class="card tourbox" id="tourcard"><h2 id="tourtitle">Guided tour</h2><div id="tourbody"></div><div class="crow"><button id="t-prev">&lsaquo; Previous stop</button><button id="t-go">Go to this day</button><button id="t-next" class="primary">Next stop &rsaquo;</button></div></section>
 
-<section class="card tl" id="tlcard"><h2>Where we are in history</h2><p class="note">SOXL's price over the whole run (log scale, shape only). Click anywhere to jump there.</p><div id="timeline"></div></section>
+<section class="card tl" id="tlcard"><h2>Where we are in history</h2><p class="note">${esc(SYM)}'s price over the whole run (log scale, shape only). Click anywhere to jump there.</p><div id="timeline"></div></section>
 
 <section class="card" id="daycard" aria-labelledby="dayhead"><div class="dayhead"><h2 id="dayhead"></h2><span class="meta" id="daymeta"></span></div>
 <div class="phases" id="phases" role="group" aria-label="Part of the day"></div>
@@ -180,7 +181,7 @@ ${banner ? `<div class="banner" role="note"><b>Read first.</b> ${esc(banner)}</d
 <section class="card books" id="books"><h2>The books</h2><p class="note">What the machine owned before the day, and after it.</p><div id="booksbody"></div></section>
 
 <section class="card" id="score"><h2>Scoreboard: the machine vs just holding</h2>
-<p class="lead" style="margin-top:0">The simplest alternative to all of this: put the whole $100 into SOXL on day one and <b>never touch it</b>. Same start date, same prices, no rules, no cash, no trades. This card runs that side by side with the machine (and with a third control: the same $50 shares + $50 cash split, also never traded).</p>
+<p class="lead" style="margin-top:0">The simplest alternative to all of this: put the whole $100 into ${esc(SYM)} on day one and <b>never touch it</b>. Same start date, same prices, no rules, no cash, no trades. This card runs that side by side with the machine (and with a third control: the same $50 shares + $50 cash split, also never traded).</p>
 <div class="crow"><span class="hint">Show values</span><label class="chk"><input type="radio" name="asof" id="r-end" value="end" checked> at the end of the data</label><label class="chk"><input type="radio" name="asof" id="r-day" value="day"> on the day I am viewing above</label></div>
 <div class="tiles" id="tiles"></div>
 <div class="legend" id="scorelegend"></div>
@@ -224,7 +225,9 @@ ${banner ? `<div class="banner" role="note"><b>Read first.</b> ${esc(banner)}</d
 
 <section class="card" id="glossary"><h2>Words used on this page</h2>
 <dl class="gl">
-<div><dt>Baseline (B)</dt><dd>The dollar value the machine tries to keep in the share bucket. Here, $50 of the $100.</dd></div>
+<div><dt>Baseline (B)</dt><dd>The dollar value the machine tries to keep in the share bucket. On the card it is a fixed $50 of the $100. In the compounding version it is a fixed <i>share</i> of the account (50% by default), so it grows when the account grows.</dd></div>
+<div><dt>Compounding</dt><dd>Letting yesterday's gains raise today's baseline, so the machine owns more shares as the account grows, the way buy and hold does. The card does not do this: its baseline never moves, so its results grow roughly in a straight line. Switch it on in <a href="#tune">Tune the machine</a>.</dd></div>
+<div><dt>Harvest</dt><dd>Moving part of a sale's proceeds out of the account as income. The card does it whenever the reserve is healthy. The optional rule here does it only while the account is within 5% of its best value (a high). Harvesting locks gains in and cuts the fall in a crash, but the money taken out no longer compounds.</dd></div>
 <div><dt>Anchor price (E)</dt><dd>The share price at which the shares you hold are worth exactly the baseline: E = B &divide; shares held. Price above it means the bucket is over target; below it, under target.</dd></div>
 <div><dt>ATR (average true range)</dt><dd>How far the price typically moves in a day, averaged over the last 14 days (counting overnight gaps). A measuring stick for how jumpy the market is.</dd></div>
 <div><dt>Limit order</dt><dd>An instruction to buy only at or below a price, or sell only at or above one. Here, the two traps.</dd></div>
@@ -240,7 +243,7 @@ ${banner ? `<div class="banner" role="note"><b>Read first.</b> ${esc(banner)}</d
 
 <footer>Price-only model of the card's rules; see SPEC.md and report.md. Not financial advice. The price data is provisional, see the note at the top. This file contains the price history and the engine it runs, so it works offline.</footer>
 </main><div id="tip" role="status"></div>
-<script>window.__BARS__=${safe(barsCompact)};window.__CFG__=${safe(cfg || {})};window.__FACTS__=${safe(facts || null)};</script>
+<script>window.__BARS__=${safe(barsCompact)};window.__CFG__=${safe(cfg || {})};window.__FACTS__=${safe(facts || null)};window.__SYM__=${safe(SYM)};</script>
 <script>${bundle}</script><script>${read('machine_client.js')}</script></body></html>`;
 }
 

@@ -4,6 +4,7 @@
   const calc = __mods.machine_calc, EN = __mods.engine, DEF = EN.DEFAULTS;
   const ALL = window.__BARS__.map((a) => { const b = { date: a[0], open: a[1], high: a[2], low: a[3], close: a[4] }; if (a[5] !== undefined && a[5] !== 1) b.shareScale = a[5]; return b; });
   const BASE = window.__CFG__ || {};
+  const SYM = window.__SYM__ || 'SOXL';
   const MINBARS = 60;
   const $ = (id) => document.getElementById(id);
   const S = { start: 0, params: {}, M: null, B: null, i: 0, phase: 0, quoted: true, win: 40, timer: null, speed: 'slow', tourIdx: 0, tourOn: true, tourItems: [], F: 1, tradesOnly: false, open: {} };
@@ -21,6 +22,10 @@
   const sell = (t) => '<span class="k-sell">' + (t || 'SELL') + '</span>';
   const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; };
   const cfgNow = () => Object.assign({}, BASE, S.params);
+  const isScaled = () => S.M.config.baselineMode === 'scaled';
+  const shareOf = () => S.M.config.baseline / S.M.config.capital;
+  // tomorrow's baseline: the card's fixed dollars, or (scaled) the same share of the account at today's close
+  const nextBaseline = (d) => (isScaled() ? shareOf() * (d.after.shares * d.bar.close + d.after.ocr) : S.M.config.baseline);
   const val = (k) => (S.params[k] !== undefined ? S.params[k] : BASE[k] !== undefined ? BASE[k] : DEF[k]);
   const withDay = (i, fn) => { const old = S.F; S.F = S.quoted ? S.M.scaleAt(i) : 1; try { return fn(); } finally { S.F = old; } };
 
@@ -44,6 +49,7 @@
     ['firstSell', 'The first sell: a pop into the trap', (d) => { const f = d.fills.find((x) => x.side === 'sell'); return (f.gap ? 'The market opened at ' + P(d.bar.open) + ', already above the sell trap (' + P(f.limit) + '), so the order filled right at the open (a gap).' : 'The price rose to the sell trap (' + P(d.plan.sellLimit) + ').') + ' ' + Sh(f.qty) + ' were sold for ' + usd(f.usd) + '. Selling shrinks the share bucket, so tomorrow\'s anchor (baseline &divide; shares held) is <b>higher</b>: the machine keeps its traps close to where the price is.'; }],
     ['firstIncome', 'Income: part of a sale leaves the account', (d) => { const f = d.fills.find((x) => x.side === 'sell' && x.income > 0); return 'Reserve health was ' + pc(f.healthBefore, 0) + ', at least 50%, so the rule took ' + pc(f.incomeShare, 0) + ' of the ' + usd(f.usd) + ' sale (' + usd(f.income) + ') out of the account as income. The other ' + usd(f.kept) + ' went back to the cash reserve. Income can never fund a buy: it is gone.'; }],
     ['noIncome', 'No income while the reserve is thin', (d) => { const f = d.fills.find((x) => x.side === 'sell' && x.income === 0); return 'Reserve health was only ' + pc(f.healthBefore, 0) + '. Below 50% the machine keeps the whole ' + usd(f.usd) + ' sale as cash to rebuild the reserve. Income switches off until health recovers.'; }],
+    ['heldBack', 'Harvest waits for a high', (d) => { const f = d.fills.find((x) => x.side === 'sell'); return 'The reserve was healthy enough (' + pc(f.healthBefore, 0) + ') to take income from the ' + usd(f.usd) + ' sale, but this machine only harvests when the account is within ' + pc(d.incomeGate.tol, 0) + ' of its best value, and it was ' + pc(1 - d.incomeGate.level / d.incomeGate.peak, 0) + ' below. So everything stayed in the account to rebuild.'; }],
     ['both', 'A day both traps could spring', (d) => 'The day\'s range (' + P(d.bar.low) + ' to ' + P(d.bar.high) + ') reached <b>both</b> traps. A daily bar cannot say which came first. The rule used here: the trap nearer to the open goes first (ties go to the buy). Look at stage 5 to see the order they filled in.'],
     ['gapBuy', 'A gap: filled at the open, not at the limit', (d) => { const f = d.fills.find((x) => x.side === 'buy' && x.gap); return 'The market opened at ' + P(d.bar.open) + ', already below the buy trap (' + P(f.limit) + '). A limit order to buy at ' + P(f.limit) + ' fills at the better price on offer: the open. Gaps are why real fills in a crash can land far from the trap.'; }],
     ['shrunkBuy', 'A thin reserve shrinks the buy', (d) => 'Reserve health was ' + pc(d.plan.H, 0) + ', under the ' + pc(S.M.config.healthFloor, 0) + ' floor, so the buy factor is ' + pc(d.plan.buyFactor, 0) + ' and the buy order is cut to that fraction. The machine brakes itself as the cash runs down.'],
@@ -52,7 +58,7 @@
     ['rally', 'The best day', (d) => 'The price closed ' + sgn(d.bar.close / d.prevClose - 1, (x) => pc(x)) + ' on this day. ' + (d.fills.length ? 'The machine ' + d.fills.map((f) => (f.side === 'buy' ? 'bought ' : 'sold ') + Sh(f.qty) + ' at ' + P(f.price)).join(' and ') + ', a slice, never the whole position.' : 'It did nothing: no trap was reached.') + ' Because every order is only a slice, it neither catches the whole of a rally nor dodges the whole of a crash.'],
   ];
   // which part of the day shows what a stop is about
-  const TOUR_PHASE = { quiet: 1, firstBuy: 1, firstSell: 1, both: 1, gapBuy: 1, crash: 1, rally: 1, firstIncome: 2, noIncome: 2 };
+  const TOUR_PHASE = { quiet: 1, firstBuy: 1, firstSell: 1, both: 1, gapBuy: 1, crash: 1, rally: 1, firstIncome: 2, noIncome: 2, heldBack: 2 };
   function buildTour() {
     const keep = S.tourItems[S.tourIdx] && S.tourItems[S.tourIdx].key;
     // chronological, so the tour reads like the machine's life story; ties keep the teaching order above
@@ -125,7 +131,7 @@
     return s + '</svg>';
   }
   function gauge(d) {
-    const B = S.M.config.baseline, v = d.before.shareValue, mx = Math.max(v, B) * 1.3 || 1, W = 280;
+    const B = d.baseline, v = d.before.shareValue, mx = Math.max(v, B) * 1.3 || 1, W = 280;
     const xv = (v / mx) * (W - 20) + 4, xb = (B / mx) * (W - 20) + 4, over = v >= B;
     return '<svg viewBox="0 0 ' + W + ' 50" role="img" aria-label="Shares worth ' + usd(v) + ' against a target of ' + usd(B) + '"><rect x="4" y="16" width="' + (W - 20) + '" height="16" rx="3" fill="var(--band)"/><rect x="4" y="16" width="' + Math.max(1, xv - 4).toFixed(1) + '" height="16" rx="3" fill="var(--s7)"/>' +
       '<line x1="' + xb.toFixed(1) + '" x2="' + xb.toFixed(1) + '" y1="13" y2="37" stroke="var(--ink)" stroke-width="2"/><text x="' + xb.toFixed(1) + '" y="48" text-anchor="middle" class="tick" style="fill:var(--ink)">target ' + usd(B) + '</text>' +
@@ -167,7 +173,7 @@
   const setStage = (id, cls, html) => { const e = $(id); e.className = 'stage' + (cls ? ' ' + cls : ''); e.innerHTML = html; };
 
   function renderStages(d) {
-    const ph = S.phase, B = S.M.config.baseline, M = S.M.config.M, p = d.plan, A = d.atr;
+    const ph = S.phase, B = d.baseline, M = S.M.config.M, p = d.plan, A = d.atr;
     const waitMsg = (t) => '<p class="wait">' + t + '</p>';
     // 1. what it knows
     let b1;
@@ -176,7 +182,7 @@
       ['Yesterday\'s close', P(d.prevClose)],
       ['ATR (14-day average range)', A.value ? P(A.value) + ' (' + pc(A.pct) + ' of price)' : 'not ready: ' + A.have + ' of ' + A.need + ' days'],
       ['Shares held', Sh(d.before.shares) + ' (worth ' + usd(d.before.shareValue) + ')'],
-      ['Cash reserve', usd(d.before.ocr)], ['Baseline (target for the shares)', usd(B)]]);
+      ['Cash reserve', usd(d.before.ocr)], [isScaled() ? 'Baseline today (' + pc(shareOf(), 0) + ' of the account)' : 'Baseline (target for the shares)', usd(B)]]);
     setStage('st1', '', stageHtml('st1', 1, 'What it knows tonight', 'Only yesterday and before. The machine never looks ahead. The grey bars are each day\'s price range; their average is the ATR, its yardstick for how jumpy the market is.', b1,
       '<p>Using a <b>measured</b> yardstick instead of a fixed percentage means the machine adapts: in a wild market the traps sit further out and the orders are larger; in a calm one they tighten. The numbers it uses are all from the past, so there is nothing to predict.</p>'));
     // 2. anchor
@@ -184,7 +190,7 @@
     if (!p) b2 = waitMsg(d.kind === 'open' ? 'Nothing to anchor yet: no shares held.' : d.kind === 'warmup' ? 'Not yet: the machine is still collecting price ranges (stage 1).' : 'No shares held, so there is no anchor.');
     else {
       const gap = d.prevClose * 1 / p.E - 1;
-      b2 = '<div class="formula">anchor <b>E</b> = baseline &divide; shares<br>E = ' + usd(B) + ' &divide; ' + shNum(d.before.shares) + ' = <b>' + P(p.E) + '</b></div><div class="viz">' + gauge(d) + '</div>' +
+      b2 = '<div class="formula">' + (isScaled() ? 'baseline <b>B</b> = ' + pc(shareOf(), 0) + ' &times; account ' + usd(d.before.account) + ' = <b>' + usd(B) + '</b><br>' : '') + 'anchor <b>E</b> = baseline &divide; shares<br>E = ' + usd(B) + ' &divide; ' + shNum(d.before.shares) + ' = <b>' + P(p.E) + '</b></div><div class="viz">' + gauge(d) + '</div>' +
         '<p class="plain" style="color:var(--ink)">Yesterday\'s close (' + P(d.prevClose) + ') is <b>' + pc(Math.abs(gap)) + (gap >= 0 ? ' above' : ' below') + '</b> the anchor, so the share bucket is ' + (gap >= 0 ? 'worth more than' : 'worth less than') + ' its ' + usd(B) + ' target. ' + (gap >= 0 ? 'The machine leans toward selling.' : 'The machine leans toward buying.') + '</p>';
     }
     setStage('st2', '', stageHtml('st2', 2, 'Find the anchor', 'The price at which the shares it holds are worth exactly the baseline. It is the machine\'s sense of "fair": above it the bucket is over target, below it, under.', b2,
@@ -236,9 +242,9 @@
       const rows = [['Shares held', shNum(bf.shares) + ' &rarr; ' + shNum(a.shares)], ['Cash reserve', usd(bf.ocr) + ' &rarr; ' + usd(a.ocr)], ['Income taken out (total)', usd(bf.banked) + ' &rarr; ' + usd(a.banked)], ['Reserve health', pc(bf.health) + ' &rarr; ' + pc(a.health)]];
       let valve = '';
       const sl = d.fills.filter((f) => f.side === 'sell');
-      if (sl.length) valve = sl.map((f) => '<div class="formula">sale ' + usd(f.usd) + ' &middot; health at the time ' + pc(f.healthBefore, 0) + '<br>' + (f.healthBefore < S.M.config.incomeMinHealth ? 'below ' + pc(S.M.config.incomeMinHealth, 0) + ' &rarr; <b>no income</b>' : 'income share = min(' + pc(S.M.config.incomeMaxShare, 0) + ', H &divide; 2) = <b>' + pc(f.incomeShare, 0) + '</b>') + '<br>&rarr; ' + usd(f.income) + ' leaves the account, ' + usd(f.kept) + ' goes to the cash reserve</div>').join('');
+      if (sl.length) valve = sl.map((f) => '<div class="formula">sale ' + usd(f.usd) + ' &middot; health at the time ' + pc(f.healthBefore, 0) + '<br>' + (d.incomeGate && !d.incomeGate.ok ? 'the account is ' + pc(1 - d.incomeGate.level / d.incomeGate.peak, 0) + ' below its best, more than the ' + pc(d.incomeGate.tol, 0) + ' allowed &rarr; <b>no income</b>, harvest waits for a high' : f.healthBefore < S.M.config.incomeMinHealth ? 'below ' + pc(S.M.config.incomeMinHealth, 0) + ' &rarr; <b>no income</b>' : 'income share = min(' + pc(S.M.config.incomeMaxShare, 0) + ', H &divide; 2) = <b>' + pc(f.incomeShare, 0) + '</b>') + '<br>&rarr; ' + usd(f.income) + ' leaves the account, ' + usd(f.kept) + ' goes to the cash reserve</div>').join('');
       else if (d.fills.length) valve = '<p class="plain">No sale today, so no income.</p>';
-      b6 = kv(rows) + valve + '<p class="plain" style="margin-top:6px">Tomorrow\'s anchor: ' + usd(B) + ' &divide; ' + shNum(a.shares) + ' = <b>' + (a.shares > 0 ? P(B / a.shares) : 'n/a') + '</b></p>';
+      b6 = kv(rows) + valve + '<p class="plain" style="margin-top:6px">Tomorrow\'s anchor: ' + usd(nextBaseline(d)) + (isScaled() ? ' (' + pc(shareOf(), 0) + ' of the account)' : '') + ' &divide; ' + shNum(a.shares) + ' = <b>' + (a.shares > 0 ? P(nextBaseline(d) / a.shares) : 'n/a') + '</b></p>';
     }
     setStage('st6', ph === 2 ? 'now' : st ? '' : 'off', stageHtml('st6', 6, 'Settle the books', 'Fills change the share count and the cash. Part of any sale\'s proceeds is moved out of the account as income, if the reserve is healthy enough.', b6,
       '<p>The income rule is the "harvest": once the reserve is at least half full, up to half of each sale leaves the account for good. That locks in gains, but it also shrinks the account that keeps trading, and the money sits at 0%. The headline "strategy value" counts income as if it were still invested, while only the account earns anything.</p>'));
@@ -375,7 +381,7 @@
     const x = (k) => 4 + (k / (n - 1)) * (W - 8), y = (v) => 6 + (1 - (v - mn) / (mx - mn || 1)) * (Hh - 24);
     const step = Math.max(1, Math.floor(n / (W * 1.2)));
     let path = ''; for (let k = 0; k < n; k += step) path += (path ? 'L' : 'M') + x(k).toFixed(1) + ' ' + y(lg[k]).toFixed(1); path += 'L' + x(n - 1).toFixed(1) + ' ' + y(lg[n - 1]).toFixed(1);
-    let s = '<svg viewBox="0 0 ' + W + ' ' + Hh + '" width="' + W + '" height="' + Hh + '" role="img" aria-label="SOXL price history with the current day marked" style="cursor:pointer"><rect class="passed" x="4" y="4" width="' + Math.max(0, x(S.i) - 4).toFixed(1) + '" height="' + (Hh - 20) + '"/><path class="pricepath" d="' + path + '"/>';
+    let s = '<svg viewBox="0 0 ' + W + ' ' + Hh + '" width="' + W + '" height="' + Hh + '" role="img" aria-label="' + SYM + ' price history with the current day marked" style="cursor:pointer"><rect class="passed" x="4" y="4" width="' + Math.max(0, x(S.i) - 4).toFixed(1) + '" height="' + (Hh - 20) + '"/><path class="pricepath" d="' + path + '"/>';
     let lastYear = '';
     bars.forEach((b, k) => { const yr = b.date.slice(0, 4); if (yr !== lastYear) { lastYear = yr; if (+yr % 2 === 0 || n < 800) s += '<text class="tick" x="' + x(k).toFixed(1) + '" y="' + (Hh - 3) + '" text-anchor="middle">' + yr + '</text>'; } });
     s += '<line class="hereline" x1="' + x(S.i).toFixed(1) + '" x2="' + x(S.i).toFixed(1) + '" y1="4" y2="' + (Hh - 16) + '"/><circle class="heredot" cx="' + x(S.i).toFixed(1) + '" cy="' + y(lg[S.i]).toFixed(1) + '" r="5"/><rect id="tlhit" x="0" y="0" width="' + W + '" height="' + Hh + '" fill="transparent"/></svg>';
@@ -404,7 +410,7 @@
     }
     const dsh = d.after.shares - d.before.shares, dc = d.after.ocr - d.before.ocr, di = d.after.banked - d.before.banked;
     if (!d.fills.length) return 'End of day: no trade, so shares and cash are unchanged. The total moved only because the shares\' price moved (' + sgn(d.after.equity - d.before.equity, usd) + ').';
-    return 'End of day: shares ' + sgn(dsh, (x) => shNum(x)) + ', cash reserve ' + sgn(dc, usd) + ', income taken out ' + sgn(di, usd) + '. Tomorrow\'s anchor is ' + P(S.M.config.baseline / d.after.shares) + '.';
+    return 'End of day: shares ' + sgn(dsh, (x) => shNum(x)) + ', cash reserve ' + sgn(dc, usd) + ', income taken out ' + sgn(di, usd) + '. Tomorrow\'s anchor is ' + P(nextBaseline(d) / d.after.shares) + '.';
   }
   const PHASES = ['Before the open', 'Market day', 'After the close'];
   function renderHead(d) {
@@ -426,25 +432,31 @@
     { k: 'buyAtr', label: 'Buy trap: ATRs below the anchor', min: 0.5, max: 4, step: 0.25, fmt: (x) => x.toFixed(2), help: 'Further down means pickier buying: only deeper dips trigger it.' },
     { k: 'sellAtr', label: 'Sell trap: ATRs above the anchor', min: 0.1, max: 2, step: 0.1, fmt: (x) => x.toFixed(1), help: 'Closer means selling into small rises. Further means waiting for bigger pops.' },
     { k: 'healthFloor', label: 'Reserve health floor', min: 0.1, max: 0.7, step: 0.05, fmt: (x) => pc(x, 0), help: 'Below this level of cash reserve, buys shrink in proportion.' },
-    { k: 'baseline', label: 'Baseline (share bucket target)', min: 20, max: 80, step: 5, fmt: (x) => usd(x, 0), help: 'How much of the $100 sits in shares. The rest starts as the cash reserve.' },
+    { k: 'baseline', label: 'Share bucket at the start', min: 20, max: 90, step: 5, fmt: (x) => usd(x, 0), help: 'How much of the $100 starts in shares; the rest is the cash reserve. With a target that follows the account, this is the share of the account the machine tries to keep in shares.' },
   ];
   function renderTune() {
     const box = $('tunebody');
     if (!box.firstChild) {
-      box.innerHTML = SLIDERS.map((s) => '<div class="row"><label for="sl-' + s.k + '">' + s.label + '</label><input type="range" id="sl-' + s.k + '" min="' + s.min + '" max="' + s.max + '" step="' + s.step + '"><output id="ov-' + s.k + '" for="sl-' + s.k + '"></output><small>' + s.help + '</small></div>').join('') +
+      box.innerHTML = '<div class="crow"><span class="hint">Try a whole idea:</span><button id="p-card">The card</button><button id="p-comp">Compounding, keep everything</button><button id="p-comp70">Compounding at 70% in shares</button><button id="p-harv">Compounding, harvest only near highs</button></div>' + SLIDERS.map((s) => '<div class="row"><label for="sl-' + s.k + '">' + s.label + '</label><input type="range" id="sl-' + s.k + '" min="' + s.min + '" max="' + s.max + '" step="' + s.step + '"><output id="ov-' + s.k + '" for="sl-' + s.k + '"></output><small>' + s.help + '</small></div>').join('') +
+        '<div class="row"><label for="s-bmode">What the share target does as the account grows</label><select id="s-bmode"><option value="fixed">Stays at the same dollars (the card)</option><option value="scaled">Follows the account up and down (compounding)</option></select><span></span><small>With a fixed target the machine never owns more than that many dollars of shares, however much the account grows, so winnings cannot compound: results grow in a straight line. A target that follows the account lets them compound.</small></div>' +
+        '<div class="row"><label for="s-inwhen">When income may leave the account</label><select id="s-inwhen"><option value="always">Whenever the reserve is healthy (the card)</option><option value="nearHigh">Only when the account is within 5% of its best value</option></select><span></span><small>"Harvest at the right time", in the one way a rule can: take income only near a high, and keep everything while the account is down. Has no effect if sale proceeds all stay in the account (below).</small></div>' +
         '<div class="row"><label for="s-income">What happens to sale proceeds</label><select id="s-income"><option value="banked">Part leaves as income (the card)</option><option value="reinvested">Everything stays in the account</option></select><span></span><small>Income locks gains in but takes money out of the account that keeps trading.</small></div>' +
         '<div class="row"><label for="s-round">Shares</label><select id="s-round"><option value="hybrid">Fractional while under 30 real shares (the card)</option><option value="whole">Whole shares only</option></select><span></span><small>With a $50 baseline each trade is a dollar or two, so whole-share rounding almost never lets an order through and the machine barely trades. The closer it gets to doing nothing, the closer it lands to plain buy-and-hold, which is exactly what you will see.</small></div>';
       let t = null;
       const apply = () => { clearTimeout(t); t = setTimeout(() => { const keepI = S.i; rebuild(); S.i = Math.min(keepI, S.M.n - 1); render(); }, 120); };
       SLIDERS.forEach((s) => { const inp = $('sl-' + s.k); inp.addEventListener('input', () => { const v = +inp.value; S.params[s.k] = v; if (s.k === 'baseline') S.params.capital = Math.max(+(BASE.capital !== undefined ? BASE.capital : DEF.capital), v); $('ov-' + s.k).textContent = s.fmt(v); apply(); }); });
       $('s-income').addEventListener('change', (e) => { S.params.incomeMode = e.target.value; apply(); });
+      $('s-bmode').addEventListener('change', (e) => { S.params.baselineMode = e.target.value; apply(); });
+      $('s-inwhen').addEventListener('change', (e) => { S.params.incomeWhen = e.target.value; apply(); });
+      const preset = (id, p) => $(id).addEventListener('click', () => { clearTimeout(t); S.params = Object.assign({}, p); const keepI = S.i; rebuild(); S.i = Math.min(keepI, S.M.n - 1); render(); });
+      preset('p-card', {}); preset('p-comp', { baselineMode: 'scaled', incomeMode: 'reinvested' }); preset('p-comp70', { baselineMode: 'scaled', incomeMode: 'reinvested', baseline: 70 }); preset('p-harv', { baselineMode: 'scaled', incomeWhen: 'nearHigh' });
       $('s-round').addEventListener('change', (e) => { S.params.rounding = e.target.value; apply(); });
       $('t-reset').addEventListener('click', () => { S.params = {}; const keepI = S.i; rebuild(); S.i = Math.min(keepI, S.M.n - 1); render(); });
     }
     SLIDERS.forEach((s) => { $('sl-' + s.k).value = val(s.k); $('ov-' + s.k).textContent = s.fmt(val(s.k)); });
-    $('s-income').value = val('incomeMode'); $('s-round').value = val('rounding');
+    $('s-income').value = val('incomeMode'); $('s-round').value = val('rounding'); $('s-bmode').value = val('baselineMode'); $('s-inwhen').value = val('incomeWhen');
     const m = S.M.summary, base = S.B.summary, custom = Object.keys(S.params).length > 0;
-    $('strip').innerHTML = '<div><b>' + usd(m.final) + '</b><span>' + (custom ? 'with your settings' : 'with the card\'s rules') + ': ' + usd(m.account) + ' still in the account + ' + usd(m.banked) + ' income</span></div>' + (custom ? '<div><b>' + usd(base.final) + '</b><span>with the card\'s rules</span></div>' : '') + '<div><b>' + usd(m.hold) + '</b><span>just buying and holding SOXL</span></div><div><b>' + num(m.buys + m.sells, 0) + '</b><span>trades (' + num(m.buys, 0) + ' buys, ' + num(m.sells, 0) + ' sells) from ' + S.M.bars[0].date + '</span></div>';
+    $('strip').innerHTML = '<div><b>' + usd(m.final) + '</b><span>' + (custom ? 'with your settings' : 'with the card\'s rules') + ': ' + usd(m.account) + ' still in the account + ' + usd(m.banked) + ' income</span></div>' + (custom ? '<div><b>' + usd(base.final) + '</b><span>with the card\'s rules</span></div>' : '') + '<div><b>' + usd(m.hold) + '</b><span>just buying and holding ' + SYM + '</span></div><div><b>' + num(m.buys + m.sells, 0) + '</b><span>trades (' + num(m.buys, 0) + ' buys, ' + num(m.sells, 0) + ' sells) from ' + S.M.bars[0].date + '</span></div>';
     $('t-reset').disabled = !custom;
   }
 
@@ -454,7 +466,7 @@
   // value of a series at the close of the day the page is on (phase 0 = still yesterday's close)
   function nowAt(key) { const idx = S.phase === 0 ? S.i - 1 : S.i; return idx < 0 ? S.M.config.capital : S.M.race.eq[key][idx]; }
   function renderVs() {
-    $('vs').innerHTML = '<b>The same day, three ways to hold ' + usd(S.M.config.capital, 0) + ':</b> machine ' + usd(nowAt('machine')) + ' &middot; just holding SOXL ' + usd(nowAt('hold')) + ' &middot; 50/50, never trade ' + usd(nowAt('split')) + ' <a href="#score">full scoreboard</a>';
+    $('vs').innerHTML = '<b>The same day, three ways to hold ' + usd(S.M.config.capital, 0) + ':</b> machine ' + usd(nowAt('machine')) + ' &middot; just holding ' + SYM + ' ' + usd(nowAt('hold')) + ' &middot; 50/50, never trade ' + usd(nowAt('split')) + ' <a href="#score">full scoreboard</a>';
   }
   function logTicks(lo, hi) {
     const out = []; for (let k = Math.floor(Math.log10(lo)); k <= Math.ceil(Math.log10(hi)); k++) [1, 2, 5].forEach((m) => { const v = m * Math.pow(10, k); if (v >= lo && v <= hi) out.push(v); });
@@ -469,8 +481,8 @@
     const sSel = (c) => (c === 'm' ? sM : c === 'h' ? sH : sS);
     $('tiles').innerHTML =
       tile('m', 'The machine (counting its income)', sM, usd(acct) + ' still in the account + ' + usd(income) + ' income taken out') +
-      tile('h', 'Buy ' + usd(cap, 0) + ' of SOXL and hold', sH, 'on ' + asof + (sH.final > 0 ? '; the machine is at ' + pc(sM.final / sH.final, 0) + ' of this' : '')) +
-      tile('s', 'Half shares, half cash, never trade', sS, usd(S.M.config.baseline, 0) + ' of SOXL and ' + usd(cap - S.M.config.baseline, 0) + ' in cash from day one');
+      tile('h', 'Buy ' + usd(cap, 0) + ' of ' + SYM + ' and hold', sH, 'on ' + asof + (sH.final > 0 ? '; the machine is at ' + pc(sM.final / sH.final, 0) + ' of this' : '')) +
+      tile('s', (Math.abs(S.M.config.baseline / cap - 0.5) < 1e-9 ? 'Half shares, half cash' : Math.round(S.M.config.baseline / cap * 100) + '% shares, the rest cash') + ', never trade', sS, usd(S.M.config.baseline, 0) + ' of ' + SYM + ' and ' + usd(cap - S.M.config.baseline, 0) + ' in cash from day one');
     $('scorelegend').innerHTML = '<span class="lg"><span class="sw" style="background:var(--s3)"></span> the machine</span><span class="lg"><span class="sw" style="background:var(--s4)"></span> buy and hold</span><span class="lg"><span class="sw dash"></span> half shares, half cash, no trading</span><span class="lg">log scale: each gridline is 10&times; (or 2&times;, 5&times;) the one below</span>';
     // chart (log scale: the machine and the holder end up an order of magnitude apart)
     const box = $('scorechart'), W = Math.max(320, box.clientWidth || 900), narrow = W < 640, H = narrow ? 250 : 320, L = 56, Rm = narrow ? 84 : 116, T = 14, Bm = 26;

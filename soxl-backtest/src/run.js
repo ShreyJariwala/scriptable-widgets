@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 // Usage:
-//   node src/run.js --data data/clean/soxl_daily.csv [--out out/soxl] [--base '{"M":0.5}'] [--allow-errors]
+//   node src/run.js --data data/clean/soxl_daily.csv [--symbol SOXL] [--out out/soxl] [--base '{"M":0.5}'] [--allow-errors]
+//     --symbol defaults to the file name (soxx_daily.csv -> SOXX); it only labels the outputs
 //   node src/run.js --synthetic [rally|crash|chop|whipsaw|lowPriced|slide]     (pipeline demo, NOT SOXL)
 
 const fs = require('fs');
@@ -84,6 +85,16 @@ function main(argv) {
   const args = parseArgs(argv);
   let bars, dataInfo, title, banner = null, outDir;
   const baseCfg = args.base ? JSON.parse(args.base) : {};
+  // The symbol only labels the outputs (titles, legends, default output folder); it never changes a number.
+  let symbol = 'SOXL';
+  if (!args.synthetic && args.data && args.data !== true) {
+    const m = /^([A-Za-z0-9.-]+?)_daily/.exec(path.basename(args.data));
+    if (m) symbol = m[1].toUpperCase();
+  }
+  if (args.symbol !== undefined) {
+    if (args.symbol === true || !/^[A-Za-z0-9.-]{1,10}$/.test(args.symbol)) throw new Error('--symbol must be 1-10 letters, digits, dots or hyphens, e.g. --symbol SOXX');
+    symbol = args.symbol.toUpperCase();
+  }
 
   if (args.synthetic) {
     const name = typeof args.synthetic === 'string' ? args.synthetic : 'rally';
@@ -112,7 +123,7 @@ function main(argv) {
       file: path.relative(process.cwd(), file), sha256: require('./data').sha256File(file), rows: bars.length, first: bars[0].date, last: bars[bars.length - 1].date,
       errors: val.errors.length, warnings: val.warnings.length, buildLog: fs.existsSync(logPath) ? JSON.parse(fs.readFileSync(logPath, 'utf8')) : null,
     };
-    title = 'Core-position strategy on SOXL daily history';
+    title = `Core-position strategy on ${symbol} daily history`;
     const notes = [];
     if (val.errors.length) notes.push(`${val.errors.length} bars that fail validation are included as-is (${val.errors.map((e) => e.date).join(', ')})`);
     const log = dataInfo.buildLog;
@@ -122,7 +133,7 @@ function main(argv) {
     if (!log || (!(log.caveats && log.caveats.length) && log.sources.every((s) => s.splitsApplied.length === 0))) notes.push('the vendor\'s split adjustment of older prices is unverified');
     if (bars[0].date > '2010-03-11') notes.push(`history starts ${bars[0].date}, not 2010-03-11`);
     if (notes.length) banner = `PROVISIONAL RESULT: ${notes.join('; ')}.`;
-    outDir = path.resolve(args.out || path.join('out', 'soxl'));
+    outDir = path.resolve(args.out || path.join('out', symbol.toLowerCase()));
   }
   fs.mkdirSync(outDir, { recursive: true });
 
@@ -134,7 +145,7 @@ function main(argv) {
   const series = [
     { name: 'Strategy (incl. banked income)', m: computeMetrics(toSeries(res.days), cfg.capital) },
     { name: 'Strategy ex-banked', m: computeMetrics(toSeries(res.days, 'equityExBanked'), cfg.capital) },
-    { name: 'SOXL buy & hold', m: computeMetrics(toSeries(bh), cfg.capital) },
+    { name: `${symbol} buy & hold`, m: computeMetrics(toSeries(bh), cfg.capital) },
     { name: 'Static 50/50 (no trading)', m: computeMetrics(toSeries(st), cfg.capital) },
     { name: 'Cash', m: computeMetrics(toSeries(cash), cfg.capital) },
   ];
@@ -160,15 +171,15 @@ function main(argv) {
   const rsum = rollingSummary(roll, [3, 5]);
 
   const report = buildReport({
-    title, banner, generatedAt: new Date().toISOString(), series, stats, stress, fillTable, oat, gridSummary: gsum,
-    rollingSummary: rsum, dataSection: dataSection(args, dataInfo), caveats: CAVEATS,
+    symbol, title, banner, generatedAt: new Date().toISOString(), series, stats, stress, fillTable, oat, gridSummary: gsum,
+    rollingSummary: rsum, dataSection: dataSection(args, dataInfo), caveats: CAVEATS.map((c) => c.split('SOXL').join(symbol)),
   });
   fs.writeFileSync(path.join(outDir, 'report.md'), report);
 
-  const dataLabel = dataInfo.synthetic ? 'SYNTHETIC data, not SOXL' : `SOXL daily, ${bars[0].date} to ${bars[bars.length - 1].date}, ${bars.length} trading days`;
-  fs.writeFileSync(path.join(outDir, 'chart.html'), buildChartHtml({ title, banner, bars, res, bh, st, series, stress, generatedAt: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', dataLabel }));
-  fs.writeFileSync(path.join(outDir, 'invest100.html'), buildInvestHtml({ title: `If you put $${cfg.capital} in on ${bars[0].date}`, banner, bars, cfg: baseCfg, generatedAt: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', dataLabel }));
-  fs.writeFileSync(path.join(outDir, 'machine.html'), buildMachineHtml({ title: `The machine room: ${bars[0].date} to ${bars[bars.length - 1].date}`, banner, bars, cfg: baseCfg, generatedAt: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', dataLabel,
+  const dataLabel = dataInfo.synthetic ? 'SYNTHETIC data, not SOXL' : `${symbol} daily, ${bars[0].date} to ${bars[bars.length - 1].date}, ${bars.length} trading days`;
+  fs.writeFileSync(path.join(outDir, 'chart.html'), buildChartHtml({ symbol, title, banner, bars, res, bh, st, series, stress, generatedAt: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', dataLabel }));
+  fs.writeFileSync(path.join(outDir, 'invest100.html'), buildInvestHtml({ symbol, title: `If you put $${cfg.capital} in on ${bars[0].date}`, banner, bars, cfg: baseCfg, generatedAt: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', dataLabel }));
+  fs.writeFileSync(path.join(outDir, 'machine.html'), buildMachineHtml({ symbol, title: `The machine room: ${bars[0].date} to ${bars[bars.length - 1].date}`, banner, bars, cfg: baseCfg, generatedAt: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', dataLabel,
     facts: { from: bars[0].date, to: bars[bars.length - 1].date, gridRuns: gsum.runs, gridBeat: gsum.shareBeatingBuyAndHold, gridBest: gsum.finalEquity.max, gridWorst: gsum.finalEquity.min, rolling: rsum.filter((r) => r.windows > 0).map((r) => ({ years: r.horizon, windows: r.windows, beat: r.beatBuyHold, medianRatio: r.ratioVsBuyHold.median, holdLost: r.buyHoldLostMoney, machineLost: r.lostMoney })) } }));
 
   // machine-readable outputs

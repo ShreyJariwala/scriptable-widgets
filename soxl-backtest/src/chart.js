@@ -53,7 +53,7 @@ th,td{padding:5px 8px;border-bottom:1px solid var(--grid);text-align:right;white
 footer{color:var(--ink2);font-size:12px;margin-top:12px}
 `;
 
-function buildChartHtml({ title, banner, bars, res, bh, st, series, stress, generatedAt, dataLabel }) {
+function buildChartHtml({ title, banner, bars, res, bh, st, series, stress, generatedAt, dataLabel, symbol }) {
   const idxOf = (d, dir) => { // first index on/after d (dir>0) or last index on/before d (dir<0)
     if (dir > 0) { for (let i = 0; i < bars.length; i++) if (bars[i].date >= d) return i; return bars.length - 1; }
     for (let i = bars.length - 1; i >= 0; i--) if (bars[i].date <= d) return i; return 0;
@@ -74,7 +74,8 @@ function buildChartHtml({ title, banner, bars, res, bh, st, series, stress, gene
   const stressRows = stress.filter((s) => s.covered).map((s) => [s.name, `${s.from} to ${s.to}`, pct(s.priceChange), pct(s.strategy), pct(s.buyHold), pct(s.staticSplit), pct(s.strategyMaxDD), pct(s.minHealth, 0)]);
   const last = res.days[res.days.length - 1];
   const json = JSON.stringify(data).replace(/</g, '\\u003c');
-  const client = fs.readFileSync(path.join(__dirname, 'chart_client.js'), 'utf8');
+  const SYM = symbol || 'SOXL';
+  const client = fs.readFileSync(path.join(__dirname, 'chart_client.js'), 'utf8').split('SOXL').join(SYM);
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${CSS}</style></head><body><main>
 <h1>${esc(title)}</h1>
 <p class="sub">${esc(dataLabel)} &middot; $${data.capital} start, $${res.config.baseline} of shares plus $${data.capital - res.config.baseline} cash reserve &middot; generated ${esc(generatedAt)}</p>
@@ -87,7 +88,7 @@ ${banner ? `<div class="banner" role="note"><b>Read first.</b> ${esc(banner)}</d
 <section class="card"><h2>The numbers behind the charts</h2>
 <div class="tw">${htmlTable(['Series', 'Final equity', 'Total return', 'CAGR', 'Max drawdown', 'Volatility', 'Sharpe', 'Worst day'], headRows, 'Headline metrics')}</div>
 <div class="tw">${htmlTable(['Year', ...series.slice(0, 4).map((s) => s.name)], yearRows, 'Calendar-year returns (* partial year)')}</div>
-<div class="tw">${htmlTable(['Window', 'Covered', 'SOXL price', 'Strategy', 'Buy & hold', 'Static 50/50', 'Strategy max DD', 'Min health'], stressRows, 'Stress windows (analyst-chosen bounds)')}</div></section>
+<div class="tw">${htmlTable(['Window', 'Covered', `${symbol || 'SOXL'} price`, 'Strategy', 'Buy & hold', 'Static 50/50', 'Strategy max DD', 'Min health'], stressRows, 'Stress windows (analyst-chosen bounds)')}</div></section>
 <footer>Price-only model of the card's rules; see SPEC.md and report.md for assumptions and caveats. Not financial advice. Hover or focus a chart and use the arrow keys to read exact values.</footer>
 </main><div id="tip" role="status"></div>
 <script>window.__DATA__=${json};</script><script>${client}</script></body></html>`;

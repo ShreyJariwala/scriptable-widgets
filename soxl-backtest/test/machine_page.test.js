@@ -67,6 +67,25 @@ test('run.js writes machine.html next to the other pages, and its numbers are th
   assert.ok(Math.abs(sum.final - last.equity) < 1e-9, `${sum.final} vs ${last.equity}`);
 });
 
+test('the fund symbol only labels the page: another symbol replaces SOXL in the text, the numbers are the same', () => {
+  const h2 = buildMachineHtml({ title: 'T', banner: null, bars, cfg: {}, generatedAt: 'now', dataLabel: 'synthetic', symbol: 'QQQ' });
+  assert.match(h2, /window\.__SYM__="QQQ"/);
+  const visible = h2.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '');
+  assert.ok(!/SOXL/.test(visible), 'no SOXL left in the visible page text');
+  assert.match(visible, /QQQ/);
+  assert.match(html, /window\.__SYM__="SOXL"/, 'default stays SOXL');
+  const nums = (t) => t.match(/window\.__BARS__=\[.*?\];window\.__CFG__=\{.*?\};/)[0];
+  assert.equal(nums(h2), nums(html));
+});
+
+test('run.js reads the symbol from the file name, accepts --symbol, and refuses a symbol that could break the page', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'sym-'));
+  const csv = path.join(dir, 'qqq_daily.csv');
+  fs.writeFileSync(csv, 'date,open,high,low,close,volume\n' + SERIES.rally().map((b) => [b.date, b.open, b.high, b.low, b.close, b.volume || 0].join(',')).join('\n') + '\n');
+  assert.throws(() => main(['--data', csv, '--symbol', 'a"b', '--out', path.join(dir, 'x')]), /--symbol must be/);
+  assert.throws(() => main(['--data', csv, '--symbol']), /--symbol must be/);
+});
+
 let pw = null; try { pw = require('playwright'); } catch (e) { /* optional */ }
 test('smoke test in Chromium: loads clean, steps, plays, tunes, and never touches the network', { skip: !pw && 'playwright not installed' }, async () => {
   const dir = fs.mkdtempSync(path.join(process.env.TMPDIR || os.tmpdir(), 'machine-pw-'));

@@ -7,18 +7,21 @@ Node only, no dependencies. Rules are pinned down in [SPEC.md](SPEC.md).
 
 | Item | State |
 |---|---|
-| Engine, metrics, rolling starts, stress windows, 1,944-run sensitivity grid | Built, 123 tests pass |
+| Engine, metrics, rolling starts, stress windows, 1,944-run sensitivity grid | Built, 140 tests pass |
 | Card's four worked examples | Reproduced exactly (`test/engine.test.js`) |
 | Independent second implementation, written from SPEC.md by a pass that never saw `src/` | Done. Agrees with the engine on every fill and daily balance across 18 configs x 6 series, 120 random grid cells, and 3,000 random `planOrders` states. Mutation checks confirm the comparison fails when a bug is injected |
 | Dataset builder (merge, repair, split basis, reconcile, provenance) and the format parsers (Nasdaq, Yahoo, Stooq, Alpha Vantage) | Built, tested on synthetic fixtures |
 | **SOXL data** | **Full range, provisional.** 4,218 daily bars, 2010-03-11 to 2026-12-15. 2016-12-16 onward is the Nasdaq file (2,512 rows) cross-checked day by day against Yahoo; 2010-03-11 to 2016-12-15 (1,706 bars) comes from **Yahoo alone**. Yahoo is an aggregator, and SEC, Direxion, Stooq and Nasdaq's API could not be reached from the sandbox, so nothing is confirmed against an issuer or exchange document. Both Nasdaq validation errors are repaired from Yahoo. See `data/README.md` |
 | Split history | Yahoo reports 4:1 on 2015-05-20 and 15:1 on 2021-03-02. `verify/split_grid_check.js` confirms both ratios and dates from the prices alone (adjusted prices multiplied by 60, 15 and 1 land back on whole cents, changing on exactly those days). Consistent with the splits, not an issuer notice |
+| **Other funds** | SOXX, QQQ and TQQQ pulled from Yahoo alone (2010-03-11 to 2026-12-14, price-only, no dividends), built with `data/build_<fund>.json`; the clean CSVs are git-ignored and are rebuilt with the commands in each build file. Splits (SOXX 3:1 twice, TQQQ eight) pass `verify/split_grid_check.js` except TQQQ's oldest stretch, which is too scaled for the whole-cent test and is marked inconclusive. Provisional for the same reasons as SOXL's first 6.8 years |
+| **Compounding and harvest options** | Opt-in, default off (the defaults reproduce the card exactly, SOXL still ends at $570.4349). `baselineMode: "scaled"` makes the share target a fixed share of the account instead of fixed dollars; `incomeWhen: "nearHigh"` takes income only when the account is within `incomeHighTol` (5%) of its best. SPEC.md section 9; checked by the independent implementation and a 3,000-config fuzz. Switch them on in the machine room's *Tune the machine* panel (presets included) |
+| **Cross-fund study** | `results/fund-comparison/report.md`: 11 machine variants plus buy and hold and share-split controls, on four funds. Summary: a fixed-dollar baseline keeps exposure small, which is why the card's result is linear; compounding lifts the result roughly in line with exposure, but risk-adjusted returns stay near buy and hold's, and no harvest rule tested beat simply holding on most funds. Reproduce with `node tools/compare_funds.js` (below) |
 | **Results on real SOXL data** | **Provisional**, full 16.8 years, one source for the first 6.8 of them. See `results/full-history-provisional/report.md`; run it to get `chart.html`, `invest100.html` and `machine.html`. The earlier 10-year-only run stays in `results/nasdaq10y-provisional/` |
 
 ## Run it
 
 ```bash
-npm test                                   # 123 tests, a few seconds
+npm test                                   # 140 tests, about 30 seconds
 
 # 1. put raw CSVs in data/raw/, copy data/build.example.json to data/build.json, fill it in
 node tools/fetch.js <url> data/raw/<file>.csv --source <name>      # optional: records URL, time, hash
@@ -26,6 +29,12 @@ node src/build.js data/build.json          # merge, repair, reconcile; exits 2 i
 
 # 2. run everything on the clean file
 node src/run.js --data data/clean/soxl_daily.csv --out out/soxl
+
+# any other fund: the symbol is read from the file name (or pass --symbol) and only labels the outputs
+node src/run.js --data data/clean/soxx_daily.csv --out out/soxx
+
+# the cross-fund study (about 25 s)
+node tools/compare_funds.js --out results/fund-comparison data/clean/soxl_daily.csv:SOXL data/clean/soxx_daily.csv:SOXX data/clean/qqq_daily.csv:QQQ data/clean/tqqq_daily.csv:TQQQ
 
 # pipeline demo on synthetic data (clearly bannered, NOT SOXL)
 node src/run.js --synthetic whipsaw
@@ -98,6 +107,7 @@ src/invest.js        "your $100" page shell             src/invest_calc.js story
 src/invest_client.js page logic (picker, income, tables)   src/chart_client.js chart renderer (shared by both pages)
 src/machine.js       "machine room" page shell          src/machine_calc.js  one day's plan, fills and balances, from the engine (also runs in the page)
 src/machine_client.js machine room UI: stages, chart, tour, tuning
+src/study.js         variants and controls for the cross-fund study        tools/compare_funds.js  its CLI
 verify/              independent implementation and its notes
 test/                node:test suites; synth.js makes SYNTHETIC series for code-path tests only
 tools/fetch.js       download with provenance sidecar     tools/yahoo_to_csv.js  Yahoo JSON to CSV, lossless, with a record

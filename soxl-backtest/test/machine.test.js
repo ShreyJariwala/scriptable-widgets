@@ -9,7 +9,8 @@ const { buildMachine } = require('../src/machine_calc');
 const { SERIES, makeSeries } = require('./synth');
 
 const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol * Math.max(1, Math.abs(a), Math.abs(b)), `${msg}: ${a} vs ${b}`);
-const CONFIGS = [{}, { rounding: 'whole' }, { slippageBps: 20 }, { atrMethod: 'wilder', fillOrder: 'buyFirst' }, { baseline: 80, capital: 100, M: 1 }, { incomeMode: 'reinvested' }];
+const CONFIGS = [{}, { rounding: 'whole' }, { slippageBps: 20 }, { atrMethod: 'wilder', fillOrder: 'buyFirst' }, { baseline: 80, capital: 100, M: 1 }, { incomeMode: 'reinvested' },
+  { baselineMode: 'scaled' }, { baselineMode: 'scaled', baseline: 70, rounding: 'whole' }, { incomeWhen: 'nearHigh' }, { baselineMode: 'scaled', baseline: 60, incomeWhen: 'nearHigh', incomeHighTol: 0.15, slippageBps: 20 }];
 
 test('every day: before/after are the engine\'s balances, and the plan is the one the engine acted on', () => {
   for (const [name, make] of Object.entries(SERIES)) for (const cfg of CONFIGS) {
@@ -33,7 +34,8 @@ test('every day: before/after are the engine\'s balances, and the plan is the on
       for (const f of sells) {
         near(f.price, (bar.open >= p.sellLimit ? bar.open : p.sellLimit) * (1 - slip), 1e-12, 'sell price'); assert.equal(f.gap, bar.open >= p.sellLimit);
         // income is the card's rule applied to the health at that moment
-        const exp = (cfg.incomeMode === 'reinvested') ? 0 : incomeSplit(f.healthBefore, f.usd, cfg).income;
+        const gated = d.incomeGate && !d.incomeGate.ok;
+        const exp = (cfg.incomeMode === 'reinvested' || gated) ? 0 : incomeSplit(f.healthBefore, f.usd, cfg).income;
         near(f.income, exp, 1e-9, `${label} d${i} income rule`);
         near(f.kept + f.income, f.usd, 1e-12, 'kept + income = proceeds');
       }
@@ -64,9 +66,9 @@ test('plan arithmetic is the card\'s formulas: E = B/N, traps at E - 2 ATR and E
 });
 
 test('moments: each key names a day where its own situation really holds', () => {
-  let found = 0;
-  for (const [name, make] of Object.entries(SERIES)) {
-    const bars = make(); const m = buildMachine(bars, {});
+  let found = 0, held = 0;
+  for (const [name, make] of Object.entries(SERIES)) for (const cfg of [{}, { baselineMode: 'scaled', incomeWhen: 'nearHigh', incomeHighTol: 0.02 }]) {
+    const bars = make(); const m = buildMachine(bars, cfg); if (m.moments.heldBack !== undefined) held++;
     const M = m.moments;
     const chk = (k, f) => { if (M[k] === undefined) return; found++; assert.ok(f(m.detail(M[k])), `${name}: moment '${k}' @${M[k]} does not hold`); };
     chk('dayOne', (d) => d.i === 0 && d.fills[0].side === 'init');
@@ -77,6 +79,7 @@ test('moments: each key names a day where its own situation really holds', () =>
     chk('firstSell', (d) => d.fills.some((f) => f.side === 'sell') && m.tradeDays.filter((t) => t < d.i && m.detail(t).fills.some((f) => f.side === 'sell')).length === 0);
     chk('firstIncome', (d) => d.fills.some((f) => f.side === 'sell' && f.income > 0));
     chk('noIncome', (d) => d.fills.some((f) => f.side === 'sell' && f.income === 0) && !d.fills.some((f) => f.income > 0));
+    chk('heldBack', (d) => d.incomeGate && !d.incomeGate.ok && d.fills.some((f) => f.side === 'sell' && f.healthBefore >= 0.5 && f.income === 0));
     chk('both', (d) => d.touches.both);
     chk('gapBuy', (d) => d.fills.some((f) => f.side === 'buy' && f.gap));
     chk('gapSell', (d) => d.fills.some((f) => f.side === 'sell' && f.gap));
@@ -86,6 +89,7 @@ test('moments: each key names a day where its own situation really holds', () =>
     chk('rally', (d) => bars[d.i].close / bars[d.i - 1].close - 1 === Math.max(...bars.slice(1).map((b, k) => b.close / bars[k].close - 1)));
   }
   assert.ok(found > 40, `moments should be found across the fixtures (found ${found})`);
+  assert.ok(held > 0, 'the nearHigh gate should hold income back somewhere in the fixtures');
 });
 
 test('nextTrade walks the trade days in both directions', () => {
@@ -134,5 +138,25 @@ test('race: buy-and-hold and the 50/50 split are the engine benchmarks; stats ma
     assert.equal(R.yearEnds.length, years.size); assert.equal(R.yearEnds[R.yearEnds.length - 1].i, m.n - 1);
     // a partial-run stat uses only days up to that point
     const mid = Math.floor(m.n / 2); assert.equal(R.stat(R.eq.hold, mid).final, R.eq.hold[mid]); assert.ok(R.stat(R.eq.hold, mid).high.i <= mid);
+  }
+});
+
+test('baseline per day: fixed is config.baseline; scaled is its share of yesterday\'s account; health and the income gate use that day\'s baseline', () => {
+  for (const [name, make] of Object.entries(SERIES)) {
+    const bars = make();
+    for (const cfg of [{}, { baselineMode: 'scaled' }, { baselineMode: 'scaled', baseline: 80 }, { baselineMode: 'scaled', incomeWhen: 'nearHigh', incomeHighTol: 0.1 }]) {
+      const m = buildMachine(bars, cfg), share = m.config.baseline / m.config.capital;
+      for (let i = 1; i < m.n; i++) {
+        const d = m.detail(i);
+        near(d.baseline, m.days[i].baselineUsed, 1e-15, `${name} d${i} baseline`);
+        if (cfg.baselineMode === 'scaled') near(d.baseline, share * d.before.account, 1e-12, `${name} d${i} B = share x account`); else assert.equal(d.baseline, m.config.baseline);
+        near(d.before.health, Math.min(1, d.before.ocr / d.baseline), 1e-12, 'health uses the day\'s baseline');
+        if (d.plan) { near(d.plan.E, d.baseline / d.before.shares, 1e-12, 'anchor uses it'); near(d.plan.H, Math.min(1, d.before.ocr / d.baseline), 1e-12, 'plan health'); }
+        if (cfg.incomeWhen === 'nearHigh') {
+          const peak = Math.max(...m.days.slice(0, i).map((x) => x.equity));
+          assert.equal(d.incomeGate.ok, m.days[i - 1].equity >= (1 - 0.1) * peak, `${name} d${i} gate`);
+        } else assert.equal(d.incomeGate, null);
+      }
+    }
   }
 });

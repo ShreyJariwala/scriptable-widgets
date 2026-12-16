@@ -22,7 +22,8 @@ const EXTRA = `.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(
 .incomewrap{display:grid;grid-template-columns:minmax(220px,1fr) 2fr;gap:8px 24px;align-items:start}@media(max-width:760px){.incomewrap{grid-template-columns:1fr}}
 .incomewrap p{margin:6px 0}noscript{display:block;background:var(--warnbg);color:var(--warnink);padding:10px;border-radius:8px}`;
 
-function buildInvestHtml({ title, banner, bars, cfg, generatedAt, dataLabel }) {
+function buildInvestHtml({ title, banner, bars, cfg, generatedAt, dataLabel, symbol }) {
+  const SYM = symbol || 'SOXL';
   const defs = STRESS_WINDOWS.map((s) => ({ label: STRESS_LABEL[s.name] || s.name, from: s.from, to: s.to }));
   const first = computeStory(bars, 0, cfg, defs);
   const initial = { capital: first.capital, linear: true, split: true, ...first.series };
@@ -38,7 +39,8 @@ __def('invest_calc',function(module,exports,require){${read('invest_calc.js')}})
     .replace("name: 'Static 50/50, never trades', short: 'Static 50/50', cls: 's4', dash: true", "name: 'Keep the $100 in cash', short: 'Cash', cls: 's4', dash: true")
     .replace("name: 'Strategy (incl. banked income)', short: 'Strategy'", "name: 'Strategy: account plus banked income', short: 'Strategy'")
     .replace("name: 'Strategy ex-banked (account only)', short: 'Account only'", "name: 'Strategy: money still in the account', short: 'In account'")
-    .replace("name: 'SOXL buy & hold', short: 'Buy & hold'", "name: 'Just buy SOXL and hold', short: 'Buy & hold'");
+    .replace("name: 'SOXL buy & hold', short: 'Buy & hold'", `name: 'Just buy ${SYM} and hold', short: 'Buy & hold'`)
+    .split('SOXL').join(SYM);
 
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)}</title><style>${CSS}${EXTRA}</style></head><body><main>
 <h1>If you put $${first.capital} in on <span id="h1date">${esc(first.startDate)}</span></h1>
@@ -54,14 +56,14 @@ ${banner ? `<div class="banner" role="note"><b>Read first.</b> ${esc(banner)}</d
 <div class="incomewrap"><div><p class="incomebig" id="income-big"></p><p class="small">total income generated from your original $${first.capital}</p></div><div><p id="income-text"></p><p id="income-profit" class="small"></p></div></div>
 <h2 style="margin-top:10px">Income taken out, year by year</h2><p class="note">An asterisk marks a part year.</p><div id="p-income"></div></section>
 <section class="card"><h2>The strategy: what your $${first.capital} became</h2><p class="note" id="note-strat"></p><div class="legend" id="lg-lines"></div><div id="p-equity"></div></section>
-<section class="card"><h2>Just buying SOXL: the same $${first.capital}</h2><p class="note" id="note-bh"></p><div class="legend" id="lg-bh"></div><div id="p-bh"></div></section>
+<section class="card"><h2>Just buying ${esc(SYM)}: the same $${first.capital}</h2><p class="note" id="note-bh"></p><div class="legend" id="lg-bh"></div><div id="p-bh"></div></section>
 <section class="card"><h2>Where the strategy's money was</h2><p class="note">Purple is shares, green is cash waiting to buy, pink is income already taken out of the account.</p><div class="legend" id="lg-stack"></div><div id="p-stack"></div></section>
 <section class="card"><h2>Your $${first.capital} at each year end</h2><div class="tw" id="tbl-years"></div><div class="tw" id="tbl-moments"></div></section>
 <section class="card"><h2>Before treating this as a plan</h2><ul class="pts" id="bullets"></ul></section>
 <footer>Price-only model of the card's rules; see SPEC.md and report.md. Not financial advice. The data is provisional, see the note at the top. This file contains the price history it was built from.</footer>
 </main><div id="tip" role="status"></div>
 <script>window.__DATA__=${safe(initial)};window.__BARS__=${safe(barsCompact)};window.__CFG__=${safe(cfg || {})};window.__STRESS__=${safe(defs)};</script>
-<script>${chartClient}</script><script>${bundle}</script><script>${read('invest_client.js')}</script></body></html>`;
+<script>${chartClient}</script><script>${bundle}</script><script>${read('invest_client.js').split('SOXL').join(SYM)}</script></body></html>`;
 }
 
 module.exports = { buildInvestHtml };

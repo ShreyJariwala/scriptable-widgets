@@ -31,12 +31,15 @@ function buildMachine(bars, cfg) {
     if (i >= w + 1 && i < n) {
       const prev = days[i - 1];
       if (prev.shares > 0 && Number.isFinite(atr[i - 1])) {
-        p = E.planOrders({ baseline: c.baseline, shares: prev.shares, ocr: prev.ocr, atr: atr[i - 1], prevClose: bars[i - 1].close, scale: scaleAt(i) }, c);
+        p = E.planOrders({ baseline: days[i].baselineUsed, shares: prev.shares, ocr: prev.ocr, atr: atr[i - 1], prevClose: bars[i - 1].close, scale: scaleAt(i) }, c);
       }
     }
     plans.set(i, p);
     return p;
   }
+
+  // Highest total equity (account + income) at any close up to and including day j: what the 'nearHigh' income test compares with.
+  const peakEq = []; days.forEach((d, j) => peakEq.push(j ? Math.max(peakEq[j - 1], d.equity) : d.equity));
 
   const cache = new Map();
   function detail(i) {
@@ -47,8 +50,10 @@ function buildMachine(bars, cfg) {
     const before = i === 0
       ? { shares: 0, ocr: c.capital, banked: 0, equity: c.capital, close: null }
       : { shares: days[i - 1].shares, ocr: days[i - 1].ocr, banked: days[i - 1].banked, equity: days[i - 1].equity, close: prevClose };
-    before.health = clamp01(before.ocr / c.baseline);
+    const B = days[i].baselineUsed; // the baseline in force that day (config.baseline unless baselineMode is 'scaled')
+    before.health = clamp01(before.ocr / B);
     before.shareValue = prevClose === null ? 0 : before.shares * prevClose;
+    before.account = before.shareValue + before.ocr; // account value at yesterday's close, income excluded: what a scaled baseline is a share of
     const d = days[i];
     const after = { shares: d.shares, ocr: d.ocr, banked: d.banked, equity: d.equity, close: bar.close, health: d.health, shareValue: d.shares * bar.close };
 
@@ -56,7 +61,9 @@ function buildMachine(bars, cfg) {
     const p = plan(i);
     const out = {
       i, date: bar.date, bar: { open: bar.open, high: bar.high, low: bar.low, close: bar.close }, scale: scaleAt(i), prevClose,
-      kind: kind || (p ? 'active' : 'idle'), before, after, plan: p, fills: [], touches: null, extra: null,
+      kind: kind || (p ? 'active' : 'idle'), before, after, plan: p, fills: [], touches: null, extra: null, baseline: B,
+      // null for the card's rule; for 'nearHigh': whether income was allowed that day and the two numbers the test compares
+      incomeGate: i === 0 || c.incomeWhen === 'always' ? null : { ok: days[i - 1].equity >= (1 - c.incomeHighTol) * peakEq[i - 1], level: days[i - 1].equity, peak: peakEq[i - 1], tol: c.incomeHighTol },
     };
 
     // ATR window: the true ranges that fed ATR[i-1] (indices max(1, i-w) .. i-1)
@@ -85,9 +92,9 @@ function buildMachine(bars, cfg) {
     // fills, in the order they happened, with what the engine knew at each
     let ocrNow = before.ocr;
     for (const f of fillsByDay.get(i) || []) {
-      if (f.side === 'init') { out.fills.push({ ...f, usd: f.qty * f.price, gap: false, healthBefore: clamp01(ocrNow / c.baseline) }); ocrNow -= f.qty * f.price; continue; }
+      if (f.side === 'init') { out.fills.push({ ...f, usd: f.qty * f.price, gap: false, healthBefore: clamp01(ocrNow / B) }); ocrNow -= f.qty * f.price; continue; }
       const usd = f.qty * f.price;
-      const healthBefore = clamp01(ocrNow / c.baseline);
+      const healthBefore = clamp01(ocrNow / B);
       const gap = f.side === 'buy' ? bar.open <= f.limit : bar.open >= f.limit;
       const ef = { ...f, usd, gap, healthBefore };
       if (f.side === 'buy') ocrNow -= usd;
@@ -125,10 +132,12 @@ function buildMachine(bars, cfg) {
       if (sells.length) {
         set('firstSell', i);
         if (sells.some((f) => f.income > 0)) set('firstIncome', i); else set('noIncome', i);
+        // income was ruled out only by the nearHigh test: the reserve was healthy enough, the account was too far below its best
+        if (c.incomeWhen === 'nearHigh' && c.incomeMode === 'banked' && days[i - 1].equity < (1 - c.incomeHighTol) * peakEq[i - 1] && detail(i).fills.some((f) => f.side === 'sell' && f.healthBefore >= c.incomeMinHealth)) set('heldBack', i);
         if (bar.open >= p.sellLimit) set('gapSell', i);
       }
       if (p.buyQty > 0 && p.sellQty > 0 && bar.low <= p.buyLimit && bar.high >= p.sellLimit) set('both', i);
-      if (p.buyLimit > 0 && p.buyQty === 0 && buyReached && days[i - 1].ocr < 0.01 * c.baseline) set('noCash', i);
+      if (p.buyLimit > 0 && p.buyQty === 0 && buyReached && days[i - 1].ocr < 0.01 * days[i].baselineUsed) set('noCash', i);
     }
     if (worst) m.crash = worst.i;
     if (best) m.rally = best.i;
