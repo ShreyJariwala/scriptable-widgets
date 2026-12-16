@@ -15,7 +15,8 @@
   var pctf = function (v, d) { return (v * 100).toFixed(d === undefined ? 1 : d) + '%'; };
 
   function ddOf(arr) { var p = D.capital; return arr.map(function (v) { p = Math.max(p, v); return v / p - 1; }); }
-  D.dd = { strat: ddOf(D.strat), bh: ddOf(D.bh), exb: ddOf(D.exb), st: ddOf(D.st) };
+  function prep() { D.dd = { strat: ddOf(D.strat), bh: ddOf(D.bh), exb: ddOf(D.exb), st: ddOf(D.st) }; }
+  prep();
 
   var LINES = [
     { key: 'strat', name: 'Strategy (incl. banked income)', short: 'Strategy', cls: 's1' },
@@ -269,6 +270,9 @@
     });
   }
   legend('lg-lines', LINES_MAIN); legend('lg-stack', STACK); legend('lg-bh', [LINES[1], LINES[3]]);
+
+  // lets a host page swap in a different dataset (e.g. a new start date) without reloading
+  window.__chart = { setData: function (nd) { D = nd; N = D.dates.length; prep(); range = [0, N - 1]; setHover(null); drawAll(); } };
 
   var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(drawAll, 80); });
   drawAll();

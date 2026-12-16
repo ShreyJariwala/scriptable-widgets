@@ -155,7 +155,7 @@ test('invest100.html tells the day-one story from the same run, with the synthet
   const html = fs.readFileSync(path.join(dir, 'invest100.html'), 'utf8');
   assert.match(html, /If you put \$100 in on/); assert.match(html, /SYNTHETIC DATA/); assert.match(html, /Day one/);
   assert.doesNotMatch(html, /(src|href)=["']https?:/i);
-  const d = JSON.parse(/window\.__DATA__=(\{.*?\});<\/script>/s.exec(html)[1].replace(/\\u003c/g, '<'));
+  const d = JSON.parse(/window\.__DATA__=(\{.*?\});window\.__BARS__/s.exec(html)[1].replace(/\\u003c/g, '<'));
   assert.equal(d.split, true); assert.equal(d.linear, true);
   const last = out.res.days[out.res.days.length - 1];
   assert.ok(Math.abs(d.strat[d.strat.length - 1] - last.equity) < 1e-3);
