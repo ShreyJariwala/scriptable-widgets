@@ -39,6 +39,13 @@ Index `i` is the position in `bars`; `i = 0` is the first bar.
 | `incomeMaxShare` | 0.5 | income share of proceeds is at most this |
 | `eps` | 1e-9 | tolerance added before every floor (see 5.3) |
 
+**Per-bar input `shareScale` (optional, default 1).** The number of split-adjusted shares that make up one
+share actually held on that bar's date. Vendor prices are adjusted to today's share basis, so before a split
+a real share is `shareScale` adjusted shares (before a 4-for-1 and a 15-for-1, `shareScale = 60`). Prices and
+all dollar amounts are unchanged. Only the two share-count rules below use it: the hybrid test compares
+`N / shareScale` (real shares) with `wholeThreshold`, and whole-share rounding floors in real shares
+(see 5.3). `shareScale` must be positive when present. Without it, all share counts are in the units of the prices.
+
 ## 3. Definitions
 
 For `i >= 1`: `TR[i] = max(high[i]-low[i], |high[i]-close[i-1]|, |low[i]-close[i-1]|)`.
@@ -56,7 +63,7 @@ State: `N` shares, `OCR` cash, `banked` income.
 
 **Bar 0.** Market buy at `open[0]`: price `p = open[0] * (1 + slip)` with `slip = slippageBps/1e4`.
 `qty = roundQty(baseline / p, rule)` where rule is `hybrid` evaluated on `baseline / p` as if it
-were N (fractional when `baseline/p < wholeThreshold`). `N = qty`,
+were N (fractional when `baseline/p / shareScale[0] < wholeThreshold`). `N = qty`,
 `OCR = capital - qty * p`, `banked = 0`. No limit orders on bar 0.
 **[interpretation]** the rounding test for the opening purchase uses the share count the purchase would produce.
 
@@ -71,7 +78,7 @@ at `i = 1`, so ATR first exists after bar `w`.)
 4. `T = baseline * atrPct * M`.
 5. `H = min(1, OCR / baseline)`, `bf` per `buyFactorMode` (never above 1, never below 0).
 6. `whole` flag for this day, from `N` at this moment: `rounding='whole'` -> true;
-   `'fractional'` -> false; `'hybrid'` -> `N >= wholeThreshold`.
+   `'fractional'` -> false; `'hybrid'` -> `N / shareScale[i] >= wholeThreshold`.
 7. Buy order (only if `buyLimit > 0`):
    `qBuy = T * bf / buyLimit`, then cap by cash: `min(qBuy, OCR / (buyLimit * (1 + slip)))`,
    then round per the day's `whole` flag.
@@ -121,7 +128,9 @@ Note the discontinuity: at `Hf = 0.5` the share jumps from 0 to 25%. That is wha
 
 1. Equity at each close: `N * close[i] + OCR + banked`. `equityExBanked = N * close[i] + OCR`.
 2. End-of-day `H = min(1, OCR / baseline)` after all fills.
-3. `roundQty(x, whole)`: `whole ? Math.floor(x + eps) : x`. Result clamped to `>= 0`.
+3. `roundQty(x, whole, scale)`: `whole ? Math.floor(x / scale + eps) * scale : x`, where `scale = shareScale[i]`
+   of the bar the order is placed for (1 when absent). Result clamped to `>= 0`. With `scale = 1` this is
+   the plain `floor(x + eps)`.
 4. Cash never goes negative and `N` never goes negative; if rounding or float error would do
    that, the order is clipped, not the account.
 

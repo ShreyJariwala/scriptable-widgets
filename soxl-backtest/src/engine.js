@@ -47,15 +47,18 @@ function resolveConfig(cfg) {
 
 const clamp01 = (x) => Math.min(1, Math.max(0, x));
 
-function roundQty(x, whole, eps) {
+// `scale` = split-adjusted shares per share actually held on that date (bar.shareScale, default 1).
+// Prices in a vendor file are adjusted to today's share basis, so on a day before a split one real share
+// is `scale` adjusted shares. Whole-share rounding and the 30-share threshold are about real shares.
+function roundQty(x, whole, eps, scale = 1) {
   if (!(x > 0)) return 0;
-  return whole ? Math.max(0, Math.floor(x + eps)) : x;
+  return whole ? Math.max(0, Math.floor(x / scale + eps) * scale) : x;
 }
 
-function isWhole(shares, c) {
+function isWhole(shares, c, scale = 1) {
   if (c.rounding === 'whole') return true;
   if (c.rounding === 'fractional') return false;
-  return shares >= c.wholeThreshold;
+  return shares / scale >= c.wholeThreshold;
 }
 
 function buyFactorOf(H, c) {
@@ -71,14 +74,16 @@ function incomeSplit(H, proceeds, cfg) {
 }
 
 // Pure planning step: everything that is decided before the open.
-// state = { baseline, shares, ocr, atr, prevClose }
+// state = { baseline, shares, ocr, atr, prevClose, scale? }   (scale: see roundQty)
 function planOrders(state, cfg) {
   const c = resolveConfig(cfg);
   const { baseline, shares, ocr, atr, prevClose } = state;
+  const scale = state.scale === undefined ? 1 : state.scale;
+  if (!(scale > 0)) throw new Error(`state.scale must be positive, got ${state.scale}`);
   const slip = c.slippageBps / 1e4;
   const out = {
     E: null, atrPct: atr / prevClose, T: null, H: clamp01(ocr / baseline), buyFactor: null,
-    buyLimit: null, sellLimit: null, buyQty: 0, sellQty: 0, whole: isWhole(shares, c),
+    buyLimit: null, sellLimit: null, buyQty: 0, sellQty: 0, whole: isWhole(shares, c, scale),
   };
   if (!(shares > 0)) return out;
   out.E = baseline / shares;
@@ -89,10 +94,10 @@ function planOrders(state, cfg) {
   if (out.buyLimit > 0) {
     const raw = (out.T * out.buyFactor) / out.buyLimit;
     const cashCap = ocr / (out.buyLimit * (1 + slip));
-    out.buyQty = roundQty(Math.min(raw, cashCap), out.whole, c.eps);
+    out.buyQty = roundQty(Math.min(raw, cashCap), out.whole, c.eps, scale);
   }
   const rawSell = out.T / out.sellLimit;
-  out.sellQty = roundQty(Math.min(rawSell, shares), out.whole, c.eps);
+  out.sellQty = roundQty(Math.min(rawSell, shares), out.whole, c.eps, scale);
   return out;
 }
 
@@ -131,6 +136,9 @@ function atrSeries(bars, w, method) {
 function runBacktest(bars, cfg) {
   const c = resolveConfig(cfg);
   if (!Array.isArray(bars) || bars.length < 1) throw new Error('bars must be a non-empty array');
+  const bad = bars.findIndex((b) => b.shareScale !== undefined && !(b.shareScale > 0));
+  if (bad >= 0) throw new Error(`bars[${bad}].shareScale must be positive, got ${bars[bad].shareScale}`);
+  const scaleAt = (i) => (bars[i].shareScale === undefined ? 1 : bars[i].shareScale);
   const w = c.atrWindow;
   const slip = c.slippageBps / 1e4;
   const atr = atrSeries(bars, w, c.atrMethod);
@@ -146,7 +154,8 @@ function runBacktest(bars, cfg) {
     const b = bars[0];
     const p = b.open * (1 + slip);
     const raw = c.baseline / p;
-    const qty = roundQty(raw, isWhole(raw, c), c.eps);
+    const sc0 = scaleAt(0);
+    const qty = roundQty(raw, isWhole(raw, c, sc0), c.eps, sc0);
     N = qty;
     ocr = c.capital - qty * p;
     fills.push({ i: 0, date: b.date, side: 'init', qty, price: p, limit: null, income: 0 });
@@ -166,7 +175,8 @@ function runBacktest(bars, cfg) {
   for (let i = 1; i < bars.length; i++) {
     const b = bars[i];
     if (i >= w + 1 && N > 0 && Number.isFinite(atr[i - 1])) {
-      const plan = planOrders({ baseline: c.baseline, shares: N, ocr, atr: atr[i - 1], prevClose: bars[i - 1].close }, c);
+      const sc = scaleAt(i);
+      const plan = planOrders({ baseline: c.baseline, shares: N, ocr, atr: atr[i - 1], prevClose: bars[i - 1].close, scale: sc }, c);
       const buyHit = plan.buyQty > 0 && b.low <= plan.buyLimit;
       const sellHit = plan.sellQty > 0 && b.high >= plan.sellLimit;
 
@@ -175,7 +185,7 @@ function runBacktest(bars, cfg) {
         const price = base * (1 + slip);
         let qty = plan.buyQty;
         qty = Math.min(qty, Math.max(0, ocr / price)); // clip, never overdraw (float safety)
-        if (plan.whole) qty = Math.floor(qty + c.eps);
+        if (plan.whole) qty = Math.floor(qty / sc + c.eps) * sc;
         if (!(qty > 0)) return;
         ocr -= qty * price;
         if (ocr < 0 && ocr > -1e-9) ocr = 0;

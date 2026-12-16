@@ -104,17 +104,18 @@ function computeAtr(bars, w, method) {
 // Section 5.3: rounding
 // ---------------------------------------------------------------------------
 
-/** roundQty(x, whole): whole ? floor(x + eps) : x, clamped to >= 0. */
-function roundQty(x, whole, eps) {
-  const r = whole ? Math.floor(x + eps) : x;
+/** roundQty(x, whole, scale): whole ? floor(x / scale + eps) * scale : x, clamped to >= 0. */
+function roundQty(x, whole, eps, scale) {
+  const sc = scale === undefined ? 1 : scale;
+  const r = whole ? Math.floor(x / sc + eps) * sc : x;
   return r > 0 ? r : 0;
 }
 
 /** Section 4 step 6: the day's `whole` flag, from N at that moment. */
-function wholeFlagForShares(N, c) {
+function wholeFlagForShares(N, c, scale) {
   if (c.rounding === 'whole') return true;
   if (c.rounding === 'fractional') return false;
-  return N >= c.wholeThreshold; // hybrid
+  return N / (scale === undefined ? 1 : scale) >= c.wholeThreshold; // hybrid, in real shares
 }
 
 // ---------------------------------------------------------------------------
@@ -148,6 +149,7 @@ function planOrders(state, cfg) {
   const OCR = state.ocr;
   const A = state.atr;
   const C = state.prevClose;
+  const scale = state.scale === undefined ? 1 : state.scale;
   const slip = c.slippageBps / 1e4;
 
   // Step 1
@@ -158,7 +160,7 @@ function planOrders(state, cfg) {
   const H = Math.min(1, OCR / baseline);
   const buyFactor = buyFactorFor(H, c);
   // Step 6
-  const whole = wholeFlagForShares(N, c);
+  const whole = wholeFlagForShares(N, c, scale);
 
   // Step 2: no orders when N <= 0
   if (!(N > 0)) {
@@ -178,12 +180,12 @@ function planOrders(state, cfg) {
   if (buyLimit > 0) {
     const qBuy = T * buyFactor / buyLimit;
     const cashCap = OCR / (buyLimit * (1 + slip));
-    buyQty = roundQty(Math.min(qBuy, cashCap), whole, c.eps);
+    buyQty = roundQty(Math.min(qBuy, cashCap), whole, c.eps, scale);
   }
 
   // Step 8: sell order (sellLimit > 0 always per the spec)
   const qSell = T / sellLimit;
-  let sellQty = roundQty(Math.min(qSell, N), whole, c.eps);
+  let sellQty = roundQty(Math.min(qSell, N), whole, c.eps, scale);
   // Section 5.4: N never goes negative; eps in the floor must not let us sell more than N.
   sellQty = Math.min(sellQty, N);
 
@@ -263,10 +265,11 @@ function runBacktest(bars, cfg) {
   {
     const p = bars[0].open * (1 + slip);
     const x = c.baseline / p;
-    const whole0 = wholeFlagForShares(x, c); // hybrid test uses baseline/p "as if it were N"
-    let qty = roundQty(x, whole0, c.eps);
+    const sc0 = bars[0].shareScale === undefined ? 1 : bars[0].shareScale;
+    const whole0 = wholeFlagForShares(x, c, sc0); // hybrid test uses baseline/p "as if it were N"
+    let qty = roundQty(x, whole0, c.eps, sc0);
     // Section 5.4: clip the order so cash cannot go negative.
-    const maxAffordable = whole0 ? Math.floor(c.capital / p + c.eps) : c.capital / p;
+    const maxAffordable = whole0 ? Math.floor(c.capital / p / sc0 + c.eps) * sc0 : c.capital / p;
     if (qty > maxAffordable) qty = Math.max(0, maxAffordable);
     N = qty;
     OCR = c.capital - qty * p;
@@ -283,9 +286,10 @@ function runBacktest(bars, cfg) {
     // Bars 1..w: hold. Orders start at bar w+1 (ATR[i-1] exists only when i-1 >= w).
     if (i >= w + 1) {
       // Everything below is fixed BEFORE the open, from state at this moment.
-      const whole = wholeFlagForShares(N, c);
+      const sc = bar.shareScale === undefined ? 1 : bar.shareScale;
+      const whole = wholeFlagForShares(N, c, sc);
       const plan = planOrders(
-        { baseline: c.baseline, shares: N, ocr: OCR, atr: atr[i - 1], prevClose: bars[i - 1].close },
+        { baseline: c.baseline, shares: N, ocr: OCR, atr: atr[i - 1], prevClose: bars[i - 1].close, scale: sc },
         c
       );
 
@@ -313,7 +317,7 @@ function runBacktest(bars, cfg) {
           let qty = plan.buyQty; // size fixed before the open
           // 5.4: clip so cash cannot go negative (tolerance consistent with the eps in the floor)
           const maxQ = OCR / price;
-          const maxAffordable = whole ? Math.floor(maxQ + c.eps) : maxQ;
+          const maxAffordable = whole ? Math.floor(maxQ / sc + c.eps) * sc : maxQ;
           if (qty > maxAffordable) qty = Math.max(0, maxAffordable);
           if (qty > 0) {
             N += qty;

@@ -1,0 +1,13 @@
+{
+  "source": "yahoo",
+  "url": "https://query1.finance.yahoo.com/v8/finance/chart/SOXL?period1=1268265600&period2=1797465600&interval=1d&events=div%7Csplit&includeAdjustedClose=true",
+  "finalUrl": "https://query1.finance.yahoo.com/v8/finance/chart/SOXL?period1=1268265600&period2=1797465600&interval=1d&events=div%7Csplit&includeAdjustedClose=true",
+  "retrievedAt": "2026-12-16T04:51:42.495Z",
+  "httpStatus": 200,
+  "contentType": "application/json;charset=utf-8",
+  "bytes": 473180,
+  "sha256": "d0d8fd882f5b73acbfa864a9dfc4f32f25067a0baf2bdfbac67a450fa3186be3",
+  "firstLine": "{\"chart\":{\"result\":[{\"meta\":{\"currency\":\"USD\",\"symbol\":\"SOXL\",\"exchangeName\":\"PCX\",\"isCMEFuture\":false,\"fullExchangeName\":\"NYSEArca\",\"instrumentType\":\"ETF\",\"firstTradeDate\":1268317800,\"regularMarketTi",
+  "looksLikeCsv": false,
+  "terms": "Yahoo Finance chart API, unofficial aggregator endpoint; cross-check/fill use only per handoff source hierarchy"
+}

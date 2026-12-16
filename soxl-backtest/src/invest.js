@@ -27,7 +27,7 @@ function buildInvestHtml({ title, banner, bars, cfg, generatedAt, dataLabel }) {
   const first = computeStory(bars, 0, cfg, defs);
   const initial = { capital: first.capital, linear: true, split: true, ...first.series };
   const safe = (o) => JSON.stringify(o).replace(/</g, '\\u003c');
-  const barsCompact = bars.map((b) => [b.date, b.open, b.high, b.low, b.close]);
+  const barsCompact = bars.map((b) => [b.date, b.open, b.high, b.low, b.close, b.shareScale === undefined ? 1 : b.shareScale]);
 
   // the pure modules, wrapped so `require('./engine')` etc. resolve inside the page
   const bundle = `var __mods={};function __def(n,f){var m={exports:{}};f(m,m.exports,function(r){return __mods[r.replace('./','')];});__mods[n]=m.exports;}

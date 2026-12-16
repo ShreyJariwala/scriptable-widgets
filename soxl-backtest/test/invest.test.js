@@ -113,7 +113,7 @@ test('browser bundle: the engine embedded in the page gives the same answers as 
   const bundle = scripts.find((x) => x.startsWith('var __mods='));
   assert.ok(blob && bundle, 'data blob and module bundle are embedded');
   vm.runInContext(blob, sandbox); vm.runInContext(bundle, sandbox);
-  const bars = sandbox.__BARS__.map(([date, open, high, low, close]) => ({ date, open, high, low, close }));
+  const bars = sandbox.__BARS__.map(([date, open, high, low, close, scale]) => (scale !== undefined && scale !== 1 ? { date, open, high, low, close, shareScale: scale } : { date, open, high, low, close }));
   assert.equal(bars.length, out.res.days.length);
   out.res.days.forEach((d, i) => { assert.equal(bars[i].date, d.date); near(bars[i].close, d.close, 1e-12, 'close'); });
   const cfg = sandbox.__CFG__;
@@ -140,4 +140,30 @@ test('invest page: start-date control, income section, no external resources, ba
   assert.doesNotMatch(html, /(src|href)=["']https?:/i);
   assert.doesNotMatch(html, /\b(fetch|XMLHttpRequest|WebSocket)\s*\(/, 'page makes no network calls');
   assert.doesNotMatch(html.replace(/window\.__BARS__=[\s\S]*?\];window\./, ''), /<\/script><script src/);
+});
+
+test('story reports real shares and real prices when the bars carry shareScale (SYNTHETIC prices)', () => {
+  const adj = makeSeries({ seed: 71, n: 500, start: 0.6, vol: 0.04, drift: 0.001 });
+  const bars = adj.map((b, i) => ({ ...b, shareScale: i < 300 ? 60 : 15 }));
+  const s = computeStory(bars, 0, {}, STRESS);
+  const r = E.runBacktest(bars, {});
+  near(s.init.qty * 60, r.fills[0].qty, 1e-9, 'real day-one shares are adjusted / 60');
+  near(s.init.price, bars[0].open * 60, 1e-9, 'real day-one price is adjusted x 60');
+  near(s.init.spent, 50, 1e-9, 'dollars spent are unchanged');
+  assert.equal(s.init.shareScale, 60);
+  // whole-share story counts whole REAL shares: $50 buys floor(50 / (open x 60)) of them
+  assert.equal(s.whole.initQty, Math.floor(50 / (bars[0].open * 60)));
+  assert.ok(Number.isInteger(s.whole.initQty));
+  // the share series is in real shares: x scale gives the engine's adjusted count, and it steps up at the split
+  r.days.forEach((d, i) => near(s.series.shares[i] * bars[i].shareScale, d.shares, 1e-5 * Math.max(1, d.shares), `shares@${i}`));
+  const k = 300; assert.ok(s.series.shares[k] > 3.5 * s.series.shares[k - 1] || r.days[k].shares !== r.days[k - 1].shares, 'a 4:1 step shows in real shares');
+  // starting after the last split there is nothing to convert
+  const late = computeStory(bars, 310, {}, STRESS);
+  assert.equal(late.init.shareScale, 15);
+  const none = computeStory(adj, 0, {}, STRESS);
+  assert.equal(none.init.shareScale, 1); near(none.init.qty, E.runBacktest(adj, {}).fills[0].qty, 1e-12, 'no scale, no conversion');
+  // dollar results are the same whether or not the scale is supplied, under fractional rounding
+  const a = computeStory(bars, 0, { rounding: 'fractional' }, STRESS), b = computeStory(adj, 0, { rounding: 'fractional' }, STRESS);
+  near(a.end.total, b.end.total, 1e-9, 'fractional dollars do not depend on the scale');
+  near(a.income.total, b.income.total, 1e-9, 'income too');
 });

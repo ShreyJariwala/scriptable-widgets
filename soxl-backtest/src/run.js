@@ -37,7 +37,7 @@ function writeCsv(file, rows, cols) {
 const SYNTH_BANNER = 'SYNTHETIC DATA. Random prices on real NYSE trading dates, generated only to exercise this pipeline. Nothing below describes SOXL or any real market, and none of these numbers is evidence about the strategy.';
 
 const CAVEATS = [
-  'Price-only. SOXL distributions are ignored; prices are used as given on a split-adjusted basis. Back-adjusted prices are not prices anyone could have traded, so whole-share counts and the 30-share rounding switch depend on the adjustment, not on real history.',
+  'Price-only. SOXL distributions are ignored; prices are used as given on a split-adjusted basis. Back-adjusted prices are not the prices anyone traded, so share counts are in adjusted shares. Where the data carries a `share_scale` column (see Share basis in section 10), whole-share rounding and the 30-share switch use real shares held on each date; without it they would count adjusted shares and behave differently on years before a split.',
   'One historical path. Results show what these rules would have done on this price series, not what they will do. Rolling windows overlap heavily and are not independent observations.',
   'Daily bars cannot say which limit was touched first. The default (nearer to the open first) is a convention; the buy-first and sell-first runs bracket it.',
   'A touched limit is assumed filled in full. Real queues, partial fills, halts and the opening auction are not modelled.',
@@ -49,6 +49,14 @@ const CAVEATS = [
   'Stress-window bounds are the analyst\'s choice and are printed so they can be challenged.',
 ];
 
+// How many adjusted shares made up one real share, by stretch, from the build log's shareScale list.
+function shareBasis(log) {
+  const sp = log && log.shareScale;
+  if (!sp || !sp.length) return null;
+  const parts = sp.map((s, i) => `${sp.slice(i).reduce((p, x) => p * x.ratio, 1)} before ${s.date}`);
+  return `Prices are on today's share basis. Whole-share rounding and the 30-share rule count real shares held on each date; one real share was ${parts.join(', then ')}, then 1 adjusted share.`;
+}
+
 function dataSection(args, dataInfo) {
   if (dataInfo.synthetic) return 'Synthetic series (seeded generator in `test/synth.js`). No market data was used.';
   const L = [];
@@ -56,12 +64,16 @@ function dataSection(args, dataInfo) {
     ['Clean file', `\`${dataInfo.file}\``], ['SHA-256', `\`${dataInfo.sha256}\``],
     ['Rows / range', `${dataInfo.rows} / ${dataInfo.first} to ${dataInfo.last}`],
     ['Validation errors / warnings (this run)', `${dataInfo.errors} / ${dataInfo.warnings}`],
+    ...(shareBasis(dataInfo.buildLog) ? [['Share basis', shareBasis(dataInfo.buildLog)]] : []),
   ]));
   const log = dataInfo.buildLog;
   if (log) {
     L.push('', '**Sources**', '', table(['Name', 'Role', 'Rows', 'Range', 'Retrieved', 'URL', 'SHA-256 (first 12)', 'Splits applied'],
       log.sources.map((s) => [s.name, s.role, String(s.rows), `${s.firstDate} to ${s.lastDate}`, s.retrievedAt || 'not recorded', s.url || 'not recorded', s.sha256.slice(0, 12), String(s.splitsApplied.length)])));
     if (log.repairs.length) L.push('', `**Repairs (${log.repairs.length})**`, '', table(['Date', 'Problem', 'Replaced with'], log.repairs.map((r) => [r.date, r.reason.join(', '), r.to])));
+    if (log.oneSourceRuns && log.oneSourceRuns.length) L.push('', '**Bars with only one source**', '', table(['Source', 'From', 'To', 'Bars'], log.oneSourceRuns.map((r) => [r.source, r.from, r.to, String(r.bars)])));
+    if (log.caveats && log.caveats.length) L.push('', '**Caveats**', '', ...log.caveats.map((c) => `- ${c}.`));
+    if (log.dataNotes && log.dataNotes.length) L.push('', '**What was checked**', '', ...log.dataNotes.map((c) => `- ${c}`));
     for (const rec of log.reconciliations) L.push('', `**Reconciliation: ${rec.source} (${rec.role}) vs ${rec.against}**`, '', '```', rec.text, '```');
   } else L.push('', 'No build log found next to the data file, so source provenance is not recorded in this report.');
   return L.join('\n');
@@ -104,7 +116,9 @@ function main(argv) {
     if (val.errors.length) notes.push(`${val.errors.length} bars that fail validation are included as-is (${val.errors.map((e) => e.date).join(', ')})`);
     const log = dataInfo.buildLog;
     if (!log || log.sources.length < 2) notes.push('one data source only, so nothing is cross-checked');
-    if (!log || log.sources.every((s) => s.splitsApplied.length === 0)) notes.push('the vendor\'s split adjustment of older prices is unverified');
+    for (const r of (log && log.oneSourceRuns) || []) notes.push(`${r.bars === 1 ? r.from : `${r.from} to ${r.to}`} (${r.bars} ${r.bars === 1 ? 'bar' : 'bars'}) ${r.bars === 1 ? 'comes' : 'come'} from ${r.source} alone, with no second source`);
+    for (const c of (log && log.caveats) || []) notes.push(c.replace(/\.$/, ''));
+    if (!log || (!(log.caveats && log.caveats.length) && log.sources.every((s) => s.splitsApplied.length === 0))) notes.push('the vendor\'s split adjustment of older prices is unverified');
     if (bars[0].date > '2010-03-11') notes.push(`history starts ${bars[0].date}, not 2010-03-11`);
     if (notes.length) banner = `PROVISIONAL RESULT: ${notes.join('; ')}.`;
     outDir = path.resolve(args.out || path.join('out', 'soxl'));

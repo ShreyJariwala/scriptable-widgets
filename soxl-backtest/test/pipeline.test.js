@@ -161,3 +161,71 @@ test('invest100.html tells the day-one story from the same run, with the synthet
   assert.ok(Math.abs(d.strat[d.strat.length - 1] - last.equity) < 1e-3);
   assert.ok(html.includes(last.equity.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })), 'final equity printed on the page');
 });
+
+// ---- one source in two roles, single-source runs, caveats, share scale ----
+const yahooBoth = (extra = {}) => ({
+  out: 'clean/soxl.csv',
+  sources: [
+    { name: 'nasdaq-fixture', role: 'primary', file: 'raw/nasdaq.csv' },
+    { name: 'yahoo-fixture', role: ['fill', 'repair'], file: 'raw/yahoo.csv' },
+  ],
+  ...extra,
+});
+
+test('build: one source can both fill earlier history and repair failing primary rows', () => {
+  const dir = mkdtemp();
+  const bad = writeFixtures(dir);
+  fs.writeFileSync(path.join(dir, 'build.json'), JSON.stringify(yahooBoth({ caveats: ['aggregator only'], notes: ['checked X'] })));
+  const r = buildDataset(path.join(dir, 'build.json'));
+  assert.equal(r.rows.length, truth.length);
+  assert.deepEqual(r.log.repairs.map((x) => x.date).sort(), [bad.badHighDate, bad.flatDate].sort());
+  assert.equal(r.log.provenanceCounts['yahoo-fixture'], 200 + 2);
+  assert.equal(r.log.sources[1].role, 'fill+repair');
+  // dates only the fill source has form one run; nothing else is single-source
+  assert.deepEqual(r.log.oneSourceRuns, [{ source: 'yahoo-fixture', from: truth[0].date, to: truth[199].date, bars: 200 }]);
+  assert.deepEqual(r.log.caveats, ['aggregator only']); assert.deepEqual(r.log.dataNotes, ['checked X']);
+  // the report and the run banner say so
+  const out = path.join(dir, 'out');
+  main(['--data', r.outPath, '--out', out]);
+  const md = fs.readFileSync(path.join(out, 'report.md'), 'utf8');
+  assert.match(md, /come from yahoo-fixture alone/);
+  assert.match(md, /Bars with only one source/); assert.match(md, /aggregator only\./); assert.match(md, /checked X/);
+});
+
+test('build: invalid role lists are refused', () => {
+  const dir = mkdtemp(); writeFixtures(dir);
+  const tryCfg = (sources) => { fs.writeFileSync(path.join(dir, 'b.json'), JSON.stringify({ out: 'clean/x.csv', sources })); return () => buildDataset(path.join(dir, 'b.json')); };
+  const P = { name: 'p', role: 'primary', file: 'raw/nasdaq.csv' };
+  assert.throws(tryCfg([{ ...P, role: ['primary', 'fill'] }]), /primary cannot also be/);
+  assert.throws(tryCfg([P, { name: 'c', role: ['crosscheck', 'repair'], file: 'raw/yahoo.csv' }]), /crosscheck source is never merged/);
+  assert.throws(tryCfg([P, { name: 'y', role: ['fill', 'fill'], file: 'raw/yahoo.csv' }]), /no repeats/);
+  assert.throws(tryCfg([P, { name: 'y', role: [], file: 'raw/yahoo.csv' }]), /role must be one of/);
+});
+
+test('build: shareScale writes a share_scale column (product of later ratios), needs evidence, and survives a round trip into a run', () => {
+  const dir = mkdtemp(); writeFixtures(dir);
+  const sp2 = truth[500].date;
+  fs.writeFileSync(path.join(dir, 'build.json'), JSON.stringify(yahooBoth({ shareScale: [{ date: splitDate, ratio: 3, source: 'fixture evidence' }, { date: sp2, ratio: 2, source: 'fixture evidence' }] })));
+  const r = buildDataset(path.join(dir, 'build.json'));
+  const lines = fs.readFileSync(r.outPath, 'utf8').trim().split('\n');
+  assert.equal(lines[0], 'date,open,high,low,close,volume,share_scale');
+  const scaleOf = (d) => +lines.find((l) => l.startsWith(d + ',')).split(',')[6];
+  assert.equal(scaleOf(truth[0].date), 6);            // before both splits: 3 x 2
+  assert.equal(scaleOf(truth[D - 1].date), 6);
+  assert.equal(scaleOf(splitDate), 2);                // from the first split date: only the later split remains
+  assert.equal(scaleOf(truth[499].date), 2);
+  assert.equal(scaleOf(sp2), 1);
+  assert.equal(scaleOf(truth[truth.length - 1].date), 1);
+  assert.deepEqual(r.log.shareScale.map((s) => s.ratio), [3, 2]);
+  // prices are untouched by shareScale
+  assert.ok(Math.abs(r.rows[0].close - truth[0].close) < 1e-5);
+  // loading the clean file gives bars that carry shareScale, and the runner uses and reports it
+  const { loadCsvFile, toBars } = require('../src/data');
+  const bars = toBars(loadCsvFile(r.outPath).rows);
+  assert.equal(bars[0].shareScale, 6); assert.equal(bars[bars.length - 1].shareScale, 1);
+  const out = path.join(dir, 'out'); main(['--data', r.outPath, '--out', out]);
+  assert.match(fs.readFileSync(path.join(out, 'report.md'), 'utf8'), /Share basis[^\n]*6 before [^\n]*2 before/);
+  // evidence is required, like for splits
+  fs.writeFileSync(path.join(dir, 'bad.json'), JSON.stringify(yahooBoth({ shareScale: [{ date: splitDate, ratio: 3 }] })));
+  assert.throws(() => buildDataset(path.join(dir, 'bad.json')), /has no "source"/);
+});

@@ -1,5 +1,17 @@
 {
   "out": "clean/soxl_daily.csv",
+  "shareScale": [
+    {
+      "date": "2015-05-20",
+      "ratio": 4,
+      "source": "Reported by Yahoo (chart API events.splits) and confirmed to the day by verify/split_grid_check.js (prices fit whole cents at the implied factor, with the change on exactly this date). No issuer notice could be reached"
+    },
+    {
+      "date": "2021-03-02",
+      "ratio": 15,
+      "source": "Reported by Yahoo (chart API events.splits) and confirmed to the day by verify/split_grid_check.js (prices fit whole cents at the implied factor, with the change on exactly this date). No issuer notice could be reached"
+    }
+  ],
   "sources": [
     {
       "name": "nasdaq",
@@ -8,6 +20,27 @@
       "url": "https://www.nasdaq.com/market-activity/etf/soxl/historical",
       "retrievedAt": "2026-12-16T04:14:39Z (inferred from the epoch-millisecond number in the file name; not recorded by the download)",
       "splits": []
+    },
+    {
+      "name": "yahoo",
+      "role": [
+        "fill",
+        "repair"
+      ],
+      "file": "raw/yahoo_soxl_daily_20100311_20261216.csv",
+      "url": "https://query1.finance.yahoo.com/v8/finance/chart/SOXL?period1=1268265600&period2=1797465600&interval=1d&events=div%7Csplit&includeAdjustedClose=true",
+      "retrievedAt": "2026-12-16T04:51:42Z",
+      "terms": "Aggregator, unofficial endpoint. Supplies 2010-03-11 to 2016-12-15, which the Nasdaq 10-year download lacks, and replaces the primary's rows that fail validation. Not an issuer or exchange source. Raw JSON and conversion record: data/raw/yahoo_soxl_chart_20100311_20261216.json(.meta.json) and data/raw/yahoo_soxl_daily_20100311_20261216.csv.convert.json.",
+      "splits": []
     }
+  ],
+  "caveats": [
+    "Yahoo is an aggregator, and no issuer or exchange document could be reached from this environment",
+    "Yahoo's splits (4:1 on 2015-05-20, 15:1 on 2021-03-02) fit the prices to the day but no issuer notice confirms them"
+  ],
+  "notes": [
+    "Split check: Yahoo's prices fit whole cents once multiplied by 60 before 2015-05-20, by 15 from then to 2021-03-01 and by 1 after, with the change on exactly those two days. Reproduce with: node verify/split_grid_check.js data/raw/yahoo_soxl_daily_20100311_20261216.csv --splits 2015-05-20:4,2021-03-02:15. That shows the data is consistent with cent-quoted originals divided by those factors; it is not an issuer notice.",
+    "Agreement: over the 2,511 days both sources cover (2016-12-16 to 2026-12-14) Yahoo and Nasdaq closes differ by a median 0.000003%. The only large gaps are the two Nasdaq bars that fail validation (2023-06-05 high below open; 2026-04-20 flat bar with no volume), which Yahoo repairs. 2026-04-17 keeps Nasdaq's placeholder volume (9999999); prices agree, Yahoo shows 67,081,400. 2026-07-31 is identical in both sources.",
+    "2026-12-15: Yahoo's bar for that day had no prices when downloaded, so this bar is Nasdaq only."
   ]
 }

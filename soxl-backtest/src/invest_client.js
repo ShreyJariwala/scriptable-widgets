@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var calc = __mods.invest_calc;
-  var BARS = window.__BARS__.map(function (a) { return { date: a[0], open: a[1], high: a[2], low: a[3], close: a[4] }; });
+  var BARS = window.__BARS__.map(function (a) { var b = { date: a[0], open: a[1], high: a[2], low: a[3], close: a[4] }; if (a[5] !== undefined && a[5] !== 1) b.shareScale = a[5]; return b; });
   var CFG = window.__CFG__ || {}, STRESS = window.__STRESS__ || [];
   var MIN_BARS = 40;                                   // need room for ATR to warm up and some trading
   var LAST_START = BARS.length - MIN_BARS;
@@ -71,7 +71,7 @@
     var cap = s.capital, base = s.baseline;
     $('h1date').textContent = s.startDate;
     $('sub').textContent = 'SOXL daily, ' + s.startDate + ' to ' + s.endDate + ', ' + s.bars + ' trading days';
-    $('dayone').textContent = s.startDate + ': of your $' + cap + ', $' + base + ' buys ' + s.init.qty.toFixed(2) + ' shares at $' + s.init.price.toFixed(2) + ' and $' + (cap - base) +
+    $('dayone').textContent = s.startDate + ': of your $' + cap + ', $' + base + ' buys ' + s.init.qty.toFixed(2) + ' shares at $' + s.init.price.toFixed(2) + (s.init.shareScale > 1 ? ' (the price then, before later splits)' : '') + ' and $' + (cap - base) +
       ' stays in cash to buy dips with. From then on the rules buy more when price falls about two ATRs below the level where your shares are worth $' + base +
       ', sell a little when it rises half an ATR above it (an ATR is the typical daily price range; for this fund it was about ' + pct(s.atr.p50, 0) + ' of the price, from ' + pct(s.atr.p10, 0) +
       ' in calm stretches to ' + pct(s.atr.p90, 0) + ' in rough ones), and take part of each sale out of the account as income.';
@@ -110,7 +110,7 @@
     li('It trades constantly in tiny amounts.', t.count + ' trades in ' + yrs + ' years, about ' + Math.round(t.perYear) + ' a year. The typical trade is ' + usd(t.medianNotional) + ', the largest ' + usd(t.maxNotional) + ', and ' + t.under10c +
       ' are under 10 cents. That only works with fractional shares and no cost per trade.');
     li('Without fractional shares it barely trades.', w.initQty < 1 ? 'Whole shares only: $' + base + ' would not even buy one share on day one.' :
-      'Whole shares only: you would buy ' + w.initQty + ' shares on day one, make ' + w.trades + ' trades in ' + yrs + ' years, and end with ' + usd(w.final) + ' (' + usd(w.account) + ' in the account), with a worst fall of ' + pct(w.maxDD) + '.');
+      'Whole shares only: you would buy ' + w.initQty + (w.initQty === 1 ? ' share' : ' shares') + ' on day one, make ' + w.trades + ' trades in ' + yrs + ' years, and end with ' + usd(w.final) + ' (' + usd(w.account) + ' in the account), with a worst fall of ' + pct(w.maxDD) + '.');
     li('The income is not growth.', usd(inc.total) + ' of the ' + usd(s.strat.end) + ' is cash taken out and left idle at 0% interest. The account itself ranged from ' + usd(s.acct.low) + ' (' + s.acct.lowDate + ') to ' + usd(s.acct.peak) + ' (' + s.acct.peakDate + ') and ends at ' + usd(s.acct.end) + '.');
     li('Not modelled:', 'taxes on each sale, trading costs, dividends, and the chance that a limit order does not fill when price merely touches it.');
     li('One starting date at a time.', 'This is what starting on ' + s.startDate + ' would have done. Change the start date above to see how much the answer moves.');
@@ -146,7 +146,7 @@
 
   var peakIdx = 0; BARS.forEach(function (b, i) { if (b.close > BARS[peakIdx].close) peakIdx = i; });
   var picks = [{ label: 'Start of data', date: BARS[0].date }];
-  [2018, 2020, 2022, 2024].forEach(function (y) { var i = idxOnOrAfter(y + '-01-01'); if (i > 0 && i <= LAST_START) picks.push({ label: 'Jan ' + y, date: BARS[i].date }); });
+  [2012, 2015, 2018, 2021, 2024].forEach(function (y) { var i = idxOnOrAfter(y + '-01-01'); if (i > 0 && i <= LAST_START) picks.push({ label: 'Jan ' + y, date: BARS[i].date }); });
   if (peakIdx <= LAST_START) picks.push({ label: 'SOXL peak (' + BARS[peakIdx].date + ')', date: BARS[peakIdx].date });
   var yAgo = BARS.length - 1 - 252; if (yAgo > 0 && yAgo <= LAST_START) picks.push({ label: 'One year ago', date: BARS[yAgo].date });
   picks.forEach(function (p) {

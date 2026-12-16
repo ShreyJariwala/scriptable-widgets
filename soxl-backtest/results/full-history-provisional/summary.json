@@ -1,0 +1,788 @@
+{
+  "synthetic": false,
+  "config": {
+    "capital": 100,
+    "baseline": 50,
+    "atrMethod": "simple",
+    "atrWindow": 14,
+    "M": 0.5,
+    "buyAtr": 2,
+    "sellAtr": 0.5,
+    "buyFactorMode": "ratio",
+    "healthFloor": 0.35,
+    "fillOrder": "nearest",
+    "slippageBps": 0,
+    "rounding": "hybrid",
+    "wholeThreshold": 30,
+    "incomeMode": "banked",
+    "incomeMinHealth": 0.5,
+    "incomeMaxShare": 0.5,
+    "eps": 1e-9
+  },
+  "data": {
+    "file": "data/clean/soxl_daily.csv",
+    "sha256": "947cd3ea42acf667571f4a380d194d1342a0fe4a3afe6f443d66adf46def493b",
+    "rows": 4218,
+    "first": "2010-03-11",
+    "last": "2026-12-15",
+    "errors": 0,
+    "warnings": 21
+  },
+  "series": [
+    {
+      "name": "Strategy (incl. banked income)",
+      "start": "2010-03-11",
+      "end": "2026-12-15",
+      "days": 4218,
+      "years": 16.763860369609855,
+      "startEquity": 100,
+      "finalEquity": 570.4349156583941,
+      "totalReturn": 4.704349156583941,
+      "cagr": 0.10945401353324047,
+      "volatility": 0.18228667296662435,
+      "sharpe": 0.661819638296281,
+      "sortino": 0.9655163440896409,
+      "maxDrawdown": {
+        "depth": -0.3447235932667193,
+        "peakDate": "2011-02-17",
+        "peakValue": 147.24863054317794,
+        "troughDate": "2011-08-19",
+        "troughValue": 96.48855351873004,
+        "recoveryDate": "2013-05-03",
+        "calendarDaysPeakToTrough": 183,
+        "calendarDaysTroughToRecovery": 623
+      },
+      "worstDay": {
+        "date": "2011-08-18",
+        "ret": -0.07683473712835498
+      },
+      "calendarYears": [
+        {
+          "year": "2010",
+          "ret": 0.2667602715232962,
+          "partial": true
+        },
+        {
+          "year": "2011",
+          "ret": -0.11881658231329406
+        },
+        {
+          "year": "2012",
+          "ret": 0.10561843924005898
+        },
+        {
+          "year": "2013",
+          "ret": 0.4131273907990287
+        },
+        {
+          "year": "2014",
+          "ret": 0.23215701714914028
+        },
+        {
+          "year": "2015",
+          "ret": -0.012050267224347655
+        },
+        {
+          "year": "2016",
+          "ret": 0.22224596192858215
+        },
+        {
+          "year": "2017",
+          "ret": 0.18765810991512688
+        },
+        {
+          "year": "2018",
+          "ret": -0.03183505202135695
+        },
+        {
+          "year": "2019",
+          "ret": 0.23531196193039583
+        },
+        {
+          "year": "2020",
+          "ret": 0.15282916310701555
+        },
+        {
+          "year": "2021",
+          "ret": 0.12114913890930379
+        },
+        {
+          "year": "2022",
+          "ret": -0.14255184564646461
+        },
+        {
+          "year": "2023",
+          "ret": 0.15214328938364896
+        },
+        {
+          "year": "2024",
+          "ret": 0.03315686544080165
+        },
+        {
+          "year": "2025",
+          "ret": 0.08063666814436798
+        },
+        {
+          "year": "2026",
+          "ret": 0.08565824612240913,
+          "partial": true
+        }
+      ]
+    },
+    {
+      "name": "Strategy ex-banked",
+      "start": "2010-03-11",
+      "end": "2026-12-15",
+      "days": 4218,
+      "years": 16.763860369609855,
+      "startEquity": 100,
+      "finalEquity": 44.945161677279536,
+      "totalReturn": -0.5505483832272047,
+      "cagr": -0.046585401335927146,
+      "volatility": 0.6173133808153267,
+      "sharpe": 0.22996368730596112,
+      "sortino": 0.33323716396322084,
+      "maxDrawdown": {
+        "depth": -0.8246808444669718,
+        "peakDate": "2021-02-16",
+        "peakValue": 116.0116830585139,
+        "troughDate": "2022-10-14",
+        "troughValue": 20.339070305783974,
+        "recoveryDate": "2026-04-23",
+        "calendarDaysPeakToTrough": 605,
+        "calendarDaysTroughToRecovery": 1287
+      },
+      "worstDay": {
+        "date": "2025-04-03",
+        "ret": -0.2760746321471572
+      },
+      "calendarYears": [
+        {
+          "year": "2010",
+          "ret": -0.05862464407547574,
+          "partial": true
+        },
+        {
+          "year": "2011",
+          "ret": -0.34339401817787674
+        },
+        {
+          "year": "2012",
+          "ret": 0.08202084732006876
+        },
+        {
+          "year": "2013",
+          "ret": 0.3829545962939225
+        },
+        {
+          "year": "2014",
+          "ret": 0.008894853064784547
+        },
+        {
+          "year": "2015",
+          "ret": -0.19632287958297057
+        },
+        {
+          "year": "2016",
+          "ret": 0.2436296152449935
+        },
+        {
+          "year": "2017",
+          "ret": 0.09817764475076318
+        },
+        {
+          "year": "2018",
+          "ret": -0.38215383796848534
+        },
+        {
+          "year": "2019",
+          "ret": 0.5258064077189222
+        },
+        {
+          "year": "2020",
+          "ret": 0.10111154596365579
+        },
+        {
+          "year": "2021",
+          "ret": -0.029565258620499746
+        },
+        {
+          "year": "2022",
+          "ret": -0.725049481789158
+        },
+        {
+          "year": "2023",
+          "ret": 1.9874104170017892
+        },
+        {
+          "year": "2024",
+          "ret": -0.2381431847424138
+        },
+        {
+          "year": "2025",
+          "ret": 0.2999414382403691
+        },
+        {
+          "year": "2026",
+          "ret": -0.4645036032957719,
+          "partial": true
+        }
+      ]
+    },
+    {
+      "name": "SOXL buy & hold",
+      "start": "2010-03-11",
+      "end": "2026-12-15",
+      "days": 4218,
+      "years": 16.763860369609855,
+      "startEquity": 100,
+      "finalEquity": 4691.0505836575885,
+      "totalReturn": 45.91050583657589,
+      "cagr": 0.2580410847568617,
+      "volatility": 0.9442324451939702,
+      "sharpe": 0.722138701591138,
+      "sortino": 1.035153710323613,
+      "maxDrawdown": {
+        "depth": -0.905055487053021,
+        "peakDate": "2021-12-27",
+        "peakValue": 11360.311284046693,
+        "troughDate": "2022-10-14",
+        "troughValue": 1078.5992217898834,
+        "recoveryDate": "2026-04-10",
+        "calendarDaysPeakToTrough": 291,
+        "calendarDaysTroughToRecovery": 1274
+      },
+      "worstDay": {
+        "date": "2026-11-05",
+        "ret": -0.3870725854829036
+      },
+      "calendarYears": [
+        {
+          "year": "2010",
+          "ret": 0.2967579766536965,
+          "partial": true
+        },
+        {
+          "year": "2011",
+          "ret": -0.48069594691100337
+        },
+        {
+          "year": "2012",
+          "ret": 0.03582431754675053
+        },
+        {
+          "year": "2013",
+          "ret": 1.566750787094989
+        },
+        {
+          "year": "2014",
+          "ret": 0.9533474220073666
+        },
+        {
+          "year": "2015",
+          "ret": -0.20575567423230978
+        },
+        {
+          "year": "2016",
+          "ret": 1.1330029635780794
+        },
+        {
+          "year": "2017",
+          "ret": 1.4150313920193347
+        },
+        {
+          "year": "2018",
+          "ret": -0.39578823708570376
+        },
+        {
+          "year": "2019",
+          "ret": 2.2983419446594775
+        },
+        {
+          "year": "2020",
+          "ret": 0.6974068434008502
+        },
+        {
+          "year": "2021",
+          "ret": 1.1869081344236254
+        },
+        {
+          "year": "2022",
+          "ret": -0.8578150272018821
+        },
+        {
+          "year": "2023",
+          "ret": 2.247156153050672
+        },
+        {
+          "year": "2024",
+          "ret": -0.1302547770700636
+        },
+        {
+          "year": "2025",
+          "ret": 0.5389967045038446
+        },
+        {
+          "year": "2026",
+          "ret": -0.28289317154413507,
+          "partial": true
+        }
+      ]
+    },
+    {
+      "name": "Static 50/50 (no trading)",
+      "start": "2010-03-11",
+      "end": "2026-12-15",
+      "days": 4218,
+      "years": 16.763860369609855,
+      "startEquity": 100,
+      "finalEquity": 2371.3075000000003,
+      "totalReturn": 22.713075000000003,
+      "cagr": 0.2078721206270011,
+      "volatility": 0.839876268386366,
+      "sharpe": 0.6519356632636695,
+      "sortino": 0.9269379899852821,
+      "maxDrawdown": {
+        "depth": -0.897831704191556,
+        "peakDate": "2026-06-22",
+        "peakValue": 23209.817499999997,
+        "troughDate": "2026-12-15",
+        "troughValue": 2371.3075000000003,
+        "recoveryDate": null,
+        "calendarDaysPeakToTrough": 176,
+        "calendarDaysTroughToRecovery": null
+      },
+      "worstDay": {
+        "date": "2026-11-05",
+        "ret": -0.3833005055558102
+      },
+      "calendarYears": [
+        {
+          "year": "2010",
+          "ret": 0.14681359000000005,
+          "partial": true
+        },
+        {
+          "year": "2011",
+          "ret": -0.26890595183825816
+        },
+        {
+          "year": "2012",
+          "ret": 0.014234963051534377
+        },
+        {
+          "year": "2013",
+          "ret": 0.6358078195704497
+        },
+        {
+          "year": "2014",
+          "ret": 0.607055731401493
+        },
+        {
+          "year": "2015",
+          "ret": -0.15924937764626146
+        },
+        {
+          "year": "2016",
+          "ret": 0.8284072520733108
+        },
+        {
+          "year": "2017",
+          "ret": 1.206972693204642
+        },
+        {
+          "year": "2018",
+          "ret": -0.36941971879122104
+        },
+        {
+          "year": "2019",
+          "ret": 2.0555148739313402
+        },
+        {
+          "year": "2020",
+          "ret": 0.6732920103066684
+        },
+        {
+          "year": "2021",
+          "ret": 1.1623811912622632
+        },
+        {
+          "year": "2022",
+          "ret": -0.8496174085154089
+        },
+        {
+          "year": "2023",
+          "ret": 2.1043556455492425
+        },
+        {
+          "year": "2024",
+          "ret": -0.12758841766337725
+        },
+        {
+          "year": "2025",
+          "ret": 0.5263496405099384
+        },
+        {
+          "year": "2026",
+          "ret": -0.2785443454384343,
+          "partial": true
+        }
+      ]
+    },
+    {
+      "name": "Cash",
+      "start": "2010-03-11",
+      "end": "2026-12-15",
+      "days": 4218,
+      "years": 16.763860369609855,
+      "startEquity": 100,
+      "finalEquity": 100,
+      "totalReturn": 0,
+      "cagr": 0,
+      "volatility": 0,
+      "sharpe": null,
+      "sortino": null,
+      "maxDrawdown": {
+        "depth": 0,
+        "peakDate": "2010-03-11",
+        "peakValue": 100,
+        "troughDate": "2010-03-11",
+        "troughValue": 100,
+        "recoveryDate": null,
+        "calendarDaysPeakToTrough": 0,
+        "calendarDaysTroughToRecovery": null
+      },
+      "worstDay": {
+        "date": "2010-03-11",
+        "ret": 0
+      },
+      "calendarYears": [
+        {
+          "year": "2010",
+          "ret": 0,
+          "partial": true
+        },
+        {
+          "year": "2011",
+          "ret": 0
+        },
+        {
+          "year": "2012",
+          "ret": 0
+        },
+        {
+          "year": "2013",
+          "ret": 0
+        },
+        {
+          "year": "2014",
+          "ret": 0
+        },
+        {
+          "year": "2015",
+          "ret": 0
+        },
+        {
+          "year": "2016",
+          "ret": 0
+        },
+        {
+          "year": "2017",
+          "ret": 0
+        },
+        {
+          "year": "2018",
+          "ret": 0
+        },
+        {
+          "year": "2019",
+          "ret": 0
+        },
+        {
+          "year": "2020",
+          "ret": 0
+        },
+        {
+          "year": "2021",
+          "ret": 0
+        },
+        {
+          "year": "2022",
+          "ret": 0
+        },
+        {
+          "year": "2023",
+          "ret": 0
+        },
+        {
+          "year": "2024",
+          "ret": 0
+        },
+        {
+          "year": "2025",
+          "ret": 0
+        },
+        {
+          "year": "2026",
+          "ret": 0,
+          "partial": true
+        }
+      ]
+    }
+  ],
+  "stats": {
+    "buys": 814,
+    "sells": 1093,
+    "sharesBought": 625.3911350089516,
+    "sharesSold": 701.9812082865941,
+    "avgHealth": 0.6714372683387707,
+    "minHealth": 2.368585543086888e-7,
+    "shareDaysHealthBelow35": 0.16453295400663823,
+    "shareDaysHealthBelow50": 0.27382645803698435,
+    "incomeBanked": 525.4897539811145,
+    "finalShares": 1.230938395508912,
+    "finalCash": 7.8446784366409315,
+    "finalHealth": 0.15689356873281862,
+    "baseline": 50
+  },
+  "stress": [
+    {
+      "name": "2011 summer sell-off",
+      "from": "2011-07-01",
+      "to": "2011-12-30",
+      "covered": true,
+      "bars": 127,
+      "partial": false,
+      "priceChange": -0.4331870887279864,
+      "strategy": -0.12596608043504975,
+      "buyHold": -0.4331870887279863,
+      "staticSplit": -0.2329397748983728,
+      "strategyMaxDD": -0.2651755217673192,
+      "minHealth": 0.14979099871763213,
+      "fills": 49,
+      "endHealth": 0.28686772620127715
+    },
+    {
+      "name": "2015-16 sell-off",
+      "from": "2015-06-01",
+      "to": "2016-02-29",
+      "covered": true,
+      "bars": 189,
+      "partial": false,
+      "priceChange": -0.48901225682054383,
+      "strategy": -0.10089801296165057,
+      "buyHold": -0.4890122568205437,
+      "staticSplit": -0.39509863476830975,
+      "strategyMaxDD": -0.17246293228998755,
+      "minHealth": 0.17692731401020975,
+      "fills": 75,
+      "endHealth": 0.3687983495213382
+    },
+    {
+      "name": "Q4 2018",
+      "from": "2018-10-01",
+      "to": "2018-12-31",
+      "covered": true,
+      "bars": 63,
+      "partial": false,
+      "priceChange": -0.46109068330212566,
+      "strategy": -0.07252406084228125,
+      "buyHold": -0.46109068330212555,
+      "staticSplit": -0.43349290254227246,
+      "strategyMaxDD": -0.10453733966835688,
+      "minHealth": 0.2600535779541696,
+      "fills": 25,
+      "endHealth": 0.2600535779541696
+    },
+    {
+      "name": "Covid crash (Feb-Apr 2020)",
+      "from": "2020-02-19",
+      "to": "2020-04-30",
+      "covered": true,
+      "bars": 51,
+      "partial": false,
+      "priceChange": -0.5668797389575161,
+      "strategy": -0.053914028136331615,
+      "buyHold": -0.5668797389575161,
+      "staticSplit": -0.5490142058446574,
+      "strategyMaxDD": -0.1521423826105751,
+      "minHealth": 0.1344668449820215,
+      "fills": 16,
+      "endHealth": 0.5439774055704546
+    },
+    {
+      "name": "2022",
+      "from": "2022-01-03",
+      "to": "2022-12-30",
+      "covered": true,
+      "bars": 251,
+      "partial": false,
+      "priceChange": -0.8578150272018821,
+      "strategy": -0.14255184564646461,
+      "buyHold": -0.8578150272018821,
+      "staticSplit": -0.8496174085154089,
+      "strategyMaxDD": -0.16443210085757376,
+      "minHealth": 0.000001914031575186297,
+      "fills": 154,
+      "endHealth": 0.000001914031575186297
+    },
+    {
+      "name": "Apr 2025 tariff shock",
+      "from": "2025-03-03",
+      "to": "2025-05-30",
+      "covered": true,
+      "bars": 63,
+      "partial": false,
+      "priceChange": -0.28860536735591724,
+      "strategy": -0.02258915023982211,
+      "buyHold": -0.28860536735591713,
+      "staticSplit": -0.28050729215113246,
+      "strategyMaxDD": -0.07214660967023379,
+      "minHealth": 0.00011343070929449608,
+      "fills": 40,
+      "endHealth": 0.08918584582703634
+    },
+    {
+      "name": "Jun-Dec 2026 slide",
+      "from": "2026-06-01",
+      "to": "2026-12-15",
+      "covered": true,
+      "bars": 138,
+      "partial": true,
+      "priceChange": -0.865650352144067,
+      "strategy": -0.09549748282441584,
+      "buyHold": -0.865650352144067,
+      "staticSplit": -0.8631256833629082,
+      "strategyMaxDD": -0.12041270371264567,
+      "minHealth": 0.15689356873281862,
+      "fills": 49,
+      "endHealth": 0.15689356873281862
+    }
+  ],
+  "gridSummary": {
+    "runs": 1944,
+    "finalEquity": {
+      "min": 527.0057484793515,
+      "p10": 549.4837190909071,
+      "median": 601.2065380822866,
+      "p90": 1944.190018095715,
+      "max": 2015.4687000000001
+    },
+    "maxDD": {
+      "worst": -0.8856790692818497,
+      "median": -0.35041234199896854,
+      "best": -0.3364885024026396
+    },
+    "shareBeatingBuyAndHold": 0,
+    "zeroTradeRuns": 0,
+    "zeroTradeShare": 0,
+    "shareBeatingBuyAndHoldAmongTrading": 0,
+    "tradingRuns": 1944,
+    "worstRun": {
+      "atrMethod": "wilder",
+      "atrWindow": 14,
+      "M": 0.75,
+      "buyFactorMode": "ratio",
+      "fillOrder": "nearest",
+      "slippageBps": 25,
+      "rounding": "hybrid",
+      "incomeMode": "banked"
+    },
+    "bestRun": {
+      "atrMethod": "simple",
+      "atrWindow": 20,
+      "M": 0.75,
+      "buyFactorMode": "plus25",
+      "fillOrder": "sellFirst",
+      "slippageBps": 0,
+      "rounding": "whole",
+      "incomeMode": "reinvested"
+    }
+  },
+  "rolling": [
+    {
+      "horizon": 3,
+      "windows": 56,
+      "firstStart": "2010-03-11",
+      "lastStart": "2023-10-02",
+      "beatBuyHold": 0.26785714285714285,
+      "beatStatic": 0.44642857142857145,
+      "lostMoney": 0,
+      "buyHoldLostMoney": 0.125,
+      "strategyFinal": {
+        "min": 116.18306799031913,
+        "p25": 161.06002124464123,
+        "median": 188.06743440016555,
+        "p75": 212.65072546614846,
+        "max": 290.6650654082265
+      },
+      "buyHoldFinal": {
+        "min": 40.8241617609419,
+        "p25": 152.43731725626574,
+        "median": 309.5066220735235,
+        "p75": 436.86694823631086,
+        "max": 1391.7038238075936
+      },
+      "ratioVsBuyHold": {
+        "min": 0.20598328286894738,
+        "median": 0.6114995733285156,
+        "max": 3.1281458968320868
+      },
+      "ratioVsStatic": {
+        "min": 0.38434938334800556,
+        "median": 0.9385626081822589,
+        "max": 1.8599180194221372
+      },
+      "worstDD": {
+        "strategy": -0.7494774893239917,
+        "buyHold": -0.905055487053021
+      },
+      "medianDD": {
+        "strategy": -0.3378929832852065,
+        "buyHold": -0.7260552642852608
+      }
+    },
+    {
+      "horizon": 5,
+      "windows": 48,
+      "firstStart": "2010-03-11",
+      "lastStart": "2021-10-01",
+      "beatBuyHold": 0.20833333333333334,
+      "beatStatic": 0.4166666666666667,
+      "lostMoney": 0,
+      "buyHoldLostMoney": 0,
+      "strategyFinal": {
+        "min": 181.04395323036243,
+        "p25": 219.13860966564016,
+        "median": 244.7500480859445,
+        "p75": 273.72767086279805,
+        "max": 332.32694414299914
+      },
+      "buyHoldFinal": {
+        "min": 100.10695187165774,
+        "p25": 228.87837187557892,
+        "median": 498.1253133457511,
+        "p75": 909.5610069748767,
+        "max": 2389.7441041051643
+      },
+      "ratioVsBuyHold": {
+        "min": 0.13736451674101643,
+        "median": 0.5298669103651897,
+        "max": 1.9942639410537226
+      },
+      "ratioVsStatic": {
+        "min": 0.26263439595069,
+        "median": 0.8887984973003807,
+        "max": 1.9953298223690907
+      },
+      "worstDD": {
+        "strategy": -0.6012797398651493,
+        "buyHold": -0.905055487053021
+      },
+      "medianDD": {
+        "strategy": -0.32147625787146433,
+        "buyHold": -0.8038238542241856
+      }
+    }
+  ]
+}

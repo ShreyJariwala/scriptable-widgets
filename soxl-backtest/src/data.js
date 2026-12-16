@@ -62,6 +62,7 @@ function parseCsv(text, { format } = {}) {
   const lower = header.map((x) => x.toLowerCase());
   const col = {};
   for (const [field, name] of Object.entries(FORMATS[fmtName].map)) col[field] = lower.indexOf(name);
+  const scaleCol = lower.indexOf('share_scale'); // optional, written by src/build.js: split-adjusted shares per real share that day
   const rows = [], rejected = [];
   for (let li = 1; li < lines.length; li++) {
     const cells = splitCsvLine(lines[li]);
@@ -72,7 +73,8 @@ function parseCsv(text, { format } = {}) {
       volume: col.volume >= 0 ? num(cells[col.volume]) : NaN,
       volumeRaw: col.volume >= 0 ? cells[col.volume] : undefined,
     };
-    if (!date || ![row.open, row.high, row.low, row.close].every(Number.isFinite)) {
+    if (scaleCol >= 0 && cells[scaleCol] !== undefined && cells[scaleCol].trim() !== '') row.shareScale = num(cells[scaleCol]);
+    if (!date || ![row.open, row.high, row.low, row.close].every(Number.isFinite) || (row.shareScale !== undefined && !(row.shareScale > 0))) {
       rejected.push({ line: li + 1, text: lines[li] });
       continue;
     }
@@ -175,12 +177,13 @@ function loadCsvFile(path, opts) {
 }
 
 function toBars(rows) {
-  return rows.map(({ date, open, high, low, close }) => ({ date, open, high, low, close }));
+  return rows.map(({ date, open, high, low, close, shareScale }) => (shareScale === undefined ? { date, open, high, low, close } : { date, open, high, low, close, shareScale }));
 }
 
 function writeCleanCsv(path, rows) {
-  const head = 'date,open,high,low,close,volume\n';
-  const body = rows.map((r) => [r.date, r.open, r.high, r.low, r.close, Number.isFinite(r.volume) ? r.volume : ''].join(',')).join('\n');
+  const withScale = rows.some((r) => r.shareScale !== undefined);
+  const head = `date,open,high,low,close,volume${withScale ? ',share_scale' : ''}\n`;
+  const body = rows.map((r) => [r.date, r.open, r.high, r.low, r.close, Number.isFinite(r.volume) ? r.volume : '', ...(withScale ? [r.shareScale === undefined ? 1 : r.shareScale] : [])].join(',')).join('\n');
   fs.writeFileSync(path, head + body + '\n');
 }
 

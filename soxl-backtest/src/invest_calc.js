@@ -24,6 +24,10 @@ function computeStory(bars, startIdx, cfg, stressDefs) {
   const n = days.length;
   const last = days[n - 1];
   const init = res.fills[0];
+  // Prices in the file are adjusted to today's share basis. What a holder saw on a statement: real shares =
+  // adjusted shares / shareScale, real price = adjusted price x shareScale (dollar amounts are the same).
+  const scaleAt = (i) => (sl[i].shareScale === undefined ? 1 : sl[i].shareScale);
+  const sc0 = scaleAt(0), scN = scaleAt(n - 1);
   const years = (M.dayNumber(dates[n - 1]) - M.dayNumber(dates[0])) / 365.25;
 
   const strat = extremes(days.map((d) => d.equity), dates);
@@ -81,8 +85,8 @@ function computeStory(bars, startIdx, cfg, stressDefs) {
 
   return {
     startIdx, startDate: dates[0], endDate: dates[n - 1], years, bars: n, capital: c.capital, baseline: c.baseline,
-    init: { qty: init.qty, price: init.price, spent: init.qty * init.price, cash: days[0].ocr },
-    end: { total: last.equity, account: last.equityExBanked, banked: last.banked, shares: last.shares, cash: last.ocr, health: last.health },
+    init: { qty: init.qty / sc0, price: init.price * sc0, spent: init.qty * init.price, cash: days[0].ocr, shareScale: sc0 },
+    end: { total: last.equity, account: last.equityExBanked, banked: last.banked, shares: last.shares / scN, cash: last.ocr, health: last.health },
     strat, acct, hold,
     maxDD: { strategy: mS.maxDrawdown.depth, account: mA.maxDrawdown.depth, hold: mH.maxDrawdown.depth },
     trades: { count: reg.length, buys: reg.filter((f) => f.side === 'buy').length, sells: reg.filter((f) => f.side === 'sell').length, perYear: years > 0 ? reg.length / years : 0,
@@ -91,12 +95,12 @@ function computeStory(bars, startIdx, cfg, stressDefs) {
     income: { total: last.banked, multipleOfInitial: last.banked / c.capital, perYear: years > 0 ? last.banked / years : 0, byYear: incomeByYear, sellsWithIncome,
       firstDate: (days.find((d) => d.banked > 0) || {}).date || null },
     yearEnds,
-    whole: { initQty: whole.fills[0].qty, trades: whole.fills.filter((f) => f.side !== 'init').length, final: wl.equity, account: wl.equityExBanked, banked: wl.banked, maxDD: wDD },
+    whole: { initQty: whole.fills[0].qty / sc0, trades: whole.fills.filter((f) => f.side !== 'init').length, final: wl.equity, account: wl.equityExBanked, banked: wl.banked, maxDD: wDD },
     atr: { p10: q(0.1), p50: q(0.5), p90: q(0.9) },
     series: {
       dates, strat: r4(days.map((d) => d.equity)), exb: r4(days.map((d) => d.equityExBanked)), bh: r4(bh.map((d) => d.equity)), st: days.map(() => c.capital),
       pos: r4(days.map((d) => d.shares * d.close)), ocr: r4(days.map((d) => d.ocr)), banked: r4(days.map((d) => d.banked)),
-      shares: days.map((d) => +d.shares.toFixed(6)), health: days.map((d) => +d.health.toFixed(5)), stress,
+      shares: days.map((d, i) => +(d.shares / scaleAt(i)).toFixed(6)), health: days.map((d) => +d.health.toFixed(5)), stress,
     },
   };
 }
