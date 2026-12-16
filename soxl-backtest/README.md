@@ -7,18 +7,18 @@ Node only, no dependencies. Rules are pinned down in [SPEC.md](SPEC.md).
 
 | Item | State |
 |---|---|
-| Engine, metrics, rolling starts, stress windows, 1,944-run sensitivity grid | Built, 110 tests pass |
+| Engine, metrics, rolling starts, stress windows, 1,944-run sensitivity grid | Built, 122 tests pass |
 | Card's four worked examples | Reproduced exactly (`test/engine.test.js`) |
 | Independent second implementation, written from SPEC.md by a pass that never saw `src/` | Done. Agrees with the engine on every fill and daily balance across 18 configs x 6 series, 120 random grid cells, and 3,000 random `planOrders` states. Mutation checks confirm the comparison fails when a bug is injected |
 | Dataset builder (merge, repair, split basis, reconcile, provenance) and the format parsers (Nasdaq, Yahoo, Stooq, Alpha Vantage) | Built, tested on synthetic fixtures |
 | **SOXL data** | **Full range, provisional.** 4,218 daily bars, 2010-03-11 to 2026-12-15. 2016-12-16 onward is the Nasdaq file (2,512 rows) cross-checked day by day against Yahoo; 2010-03-11 to 2016-12-15 (1,706 bars) comes from **Yahoo alone**. Yahoo is an aggregator, and SEC, Direxion, Stooq and Nasdaq's API could not be reached from the sandbox, so nothing is confirmed against an issuer or exchange document. Both Nasdaq validation errors are repaired from Yahoo. See `data/README.md` |
 | Split history | Yahoo reports 4:1 on 2015-05-20 and 15:1 on 2021-03-02. `verify/split_grid_check.js` confirms both ratios and dates from the prices alone (adjusted prices multiplied by 60, 15 and 1 land back on whole cents, changing on exactly those days). Consistent with the splits, not an issuer notice |
-| **Results on real SOXL data** | **Provisional**, full 16.8 years, one source for the first 6.8 of them. See `results/full-history-provisional/report.md`; run it to get `chart.html` and `invest100.html`. The earlier 10-year-only run stays in `results/nasdaq10y-provisional/` |
+| **Results on real SOXL data** | **Provisional**, full 16.8 years, one source for the first 6.8 of them. See `results/full-history-provisional/report.md`; run it to get `chart.html`, `invest100.html` and `machine.html`. The earlier 10-year-only run stays in `results/nasdaq10y-provisional/` |
 
 ## Run it
 
 ```bash
-npm test                                   # 110 tests, a few seconds
+npm test                                   # 122 tests, a few seconds
 
 # 1. put raw CSVs in data/raw/, copy data/build.example.json to data/build.json, fill it in
 node tools/fetch.js <url> data/raw/<file>.csv --source <name>      # optional: records URL, time, hash
@@ -34,11 +34,13 @@ node src/run.js --synthetic whipsaw
 node verify/reconcile_real.js data/clean/soxl_daily.csv
 ```
 
+**To learn how the strategy works, open `out/<name>/machine.html` ("the machine room").** It lays the rules out as six stages (what it knows tonight, the anchor, the two traps, the order sizes, the market day, settling the books) and runs them **one trading day at a time** on the real bars: *Step* moves one stage, *Next trade* jumps to the next day something happens, *Play* runs it, and a guided tour stops at the first buy, first sell, first income, a gap, a day both traps fire, a thin-reserve day, the best and worst days. A candlestick chart shows both traps every day, a before/after table shows the books, and "Tune the machine" re-runs the whole history when you move a rule (trade size, trap distances, reserve floor, baseline, income on or off, whole shares). It runs the engine inside the page, so the numbers are the backtest's (the default run ends at the same figure as `report.md`). It says plainly that this is a replay: nothing in this repository connects to a broker, and a live version would run one cycle per trading day (about 252 a year), not 24/7.
+
 Open `out/<name>/invest100.html` for the plain "what happens to my $100" story. It has a **start-date picker** (type a date, click a preset, or link to `#start=YYYY-MM-DD`): the page carries the price bars and the engine itself and re-runs the strategy from that day with a fresh $100 to the end of the data, entirely in the browser. It shows the **total income** taken out of the account (the harvest: up to half of each sale's proceeds while the cash reserve is at least half full), income year by year, how much of that income is realized profit versus original money coming back, the year-end balances, best and worst moments, and what it takes to trade it. Also open `chart.html` for the analysis charts (equity on a log scale, drawdowns, cash-reserve
 health, where the money sits). It is one self-contained file with light and dark mode, range presets,
 hover readouts, and the tables underneath.
 
-Outputs in `out/<name>/`: `report.md`, `invest100.html`, `chart.html`, `equity_curve.csv`, `fills.csv`, `sensitivity_grid.csv`,
+Outputs in `out/<name>/`: `report.md`, `machine.html`, `invest100.html`, `chart.html`, `equity_curve.csv`, `fills.csv`, `sensitivity_grid.csv`,
 `sensitivity_one_at_a_time.csv`, `rolling_windows.csv`, `summary.json`.
 
 ## What the data step must still do (handoff steps 1 to 3)
@@ -94,6 +96,8 @@ src/sensitivity.js   grid + one-at-a-time              src/rolling.js     rollin
 src/run.js           CLI                               src/report.js      markdown report
 src/invest.js        "your $100" page shell             src/invest_calc.js story numbers for any start date (also runs in the page)
 src/invest_client.js page logic (picker, income, tables)   src/chart_client.js chart renderer (shared by both pages)
+src/machine.js       "machine room" page shell          src/machine_calc.js  one day's plan, fills and balances, from the engine (also runs in the page)
+src/machine_client.js machine room UI: stages, chart, tour, tuning
 verify/              independent implementation and its notes
 test/                node:test suites; synth.js makes SYNTHETIC series for code-path tests only
 tools/fetch.js       download with provenance sidecar     tools/yahoo_to_csv.js  Yahoo JSON to CSV, lossless, with a record

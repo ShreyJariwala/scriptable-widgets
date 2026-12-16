@@ -14,6 +14,7 @@ const { rollingWindows, rollingSummary, stressTable } = require('./rolling');
 const { buildReport, usd, pct, table } = require('./report');
 const { buildChartHtml } = require('./chart');
 const { buildInvestHtml } = require('./invest');
+const { buildMachineHtml } = require('./machine');
 
 function parseArgs(argv) {
   const a = { _: [] };
@@ -167,6 +168,7 @@ function main(argv) {
   const dataLabel = dataInfo.synthetic ? 'SYNTHETIC data, not SOXL' : `SOXL daily, ${bars[0].date} to ${bars[bars.length - 1].date}, ${bars.length} trading days`;
   fs.writeFileSync(path.join(outDir, 'chart.html'), buildChartHtml({ title, banner, bars, res, bh, st, series, stress, generatedAt: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', dataLabel }));
   fs.writeFileSync(path.join(outDir, 'invest100.html'), buildInvestHtml({ title: `If you put $${cfg.capital} in on ${bars[0].date}`, banner, bars, cfg: baseCfg, generatedAt: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', dataLabel }));
+  fs.writeFileSync(path.join(outDir, 'machine.html'), buildMachineHtml({ title: `The machine room: ${bars[0].date} to ${bars[bars.length - 1].date}`, banner, bars, cfg: baseCfg, generatedAt: new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC', dataLabel }));
 
   // machine-readable outputs
   let peak = -Infinity;

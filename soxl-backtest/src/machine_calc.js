@@ -1,0 +1,156 @@
+'use strict';
+// Everything the "machine room" page shows about one trading day, for any day of a run. Pure: no I/O, no DOM.
+// It re-runs the real engine and then reconstructs each day's plan from the state the day started in, so every
+// number on the page is the number the engine used (tests pin the two together). Runs in Node (tests) and,
+// inlined by src/machine.js, in the browser.
+const E = require('./engine');
+
+const clamp01 = (x) => Math.min(1, Math.max(0, x));
+
+function buildMachine(bars, cfg) {
+  if (!Array.isArray(bars) || bars.length < 3) throw new Error('need at least 3 bars');
+  const res = E.runBacktest(bars, cfg);
+  const c = res.config;
+  const w = c.atrWindow;
+  const slip = c.slippageBps / 1e4;
+  const atr = E.atrSeries(bars, w, c.atrMethod);
+  const tr = E.trueRanges(bars);
+  const n = bars.length;
+  const days = res.days;
+  const scaleAt = (i) => (bars[i].shareScale === undefined ? 1 : bars[i].shareScale);
+
+  const fillsByDay = new Map();
+  for (const f of res.fills) { if (!fillsByDay.has(f.i)) fillsByDay.set(f.i, []); fillsByDay.get(f.i).push(f); }
+  const tradeDays = [...new Set(res.fills.filter((f) => f.side !== 'init').map((f) => f.i))].sort((a, b) => a - b);
+
+  // The plan the engine made before the open of bar i (same call, same inputs), or null when no orders exist.
+  const plans = new Map();
+  function plan(i) {
+    if (plans.has(i)) return plans.get(i);
+    let p = null;
+    if (i >= w + 1 && i < n) {
+      const prev = days[i - 1];
+      if (prev.shares > 0 && Number.isFinite(atr[i - 1])) {
+        p = E.planOrders({ baseline: c.baseline, shares: prev.shares, ocr: prev.ocr, atr: atr[i - 1], prevClose: bars[i - 1].close, scale: scaleAt(i) }, c);
+      }
+    }
+    plans.set(i, p);
+    return p;
+  }
+
+  const cache = new Map();
+  function detail(i) {
+    if (i < 0 || i >= n) throw new Error(`day ${i} is outside 0..${n - 1}`);
+    if (cache.has(i)) return cache.get(i);
+    const bar = bars[i];
+    const prevClose = i > 0 ? bars[i - 1].close : null;
+    const before = i === 0
+      ? { shares: 0, ocr: c.capital, banked: 0, equity: c.capital, close: null }
+      : { shares: days[i - 1].shares, ocr: days[i - 1].ocr, banked: days[i - 1].banked, equity: days[i - 1].equity, close: prevClose };
+    before.health = clamp01(before.ocr / c.baseline);
+    before.shareValue = prevClose === null ? 0 : before.shares * prevClose;
+    const d = days[i];
+    const after = { shares: d.shares, ocr: d.ocr, banked: d.banked, equity: d.equity, close: bar.close, health: d.health, shareValue: d.shares * bar.close };
+
+    const kind = i === 0 ? 'open' : i <= w ? 'warmup' : null;
+    const p = plan(i);
+    const out = {
+      i, date: bar.date, bar: { open: bar.open, high: bar.high, low: bar.low, close: bar.close }, scale: scaleAt(i), prevClose,
+      kind: kind || (p ? 'active' : 'idle'), before, after, plan: p, fills: [], touches: null, extra: null,
+    };
+
+    // ATR window: the true ranges that fed ATR[i-1] (indices max(1, i-w) .. i-1)
+    const lo = Math.max(1, i - w), hi = i - 1;
+    const win = [];
+    for (let j = lo; j <= hi; j++) win.push({ i: j, date: bars[j].date, tr: tr[j] });
+    out.atr = { window: win, have: win.length, need: w, value: i >= 1 && Number.isFinite(atr[i - 1]) ? atr[i - 1] : null, method: c.atrMethod,
+      pct: i >= 1 && Number.isFinite(atr[i - 1]) ? atr[i - 1] / bars[i - 1].close : null };
+
+    if (p) {
+      const buyRawQty = p.buyLimit > 0 ? (p.T * p.buyFactor) / p.buyLimit : 0;
+      const cashCapQty = p.buyLimit > 0 ? before.ocr / (p.buyLimit * (1 + slip)) : 0;
+      const sellRawQty = p.T / p.sellLimit;
+      const buyReached = p.buyLimit > 0 && bar.low <= p.buyLimit;
+      const sellReached = bar.high >= p.sellLimit;
+      out.extra = {
+        buyRawQty, cashCapQty, cappedByCash: p.buyLimit > 0 && cashCapQty < buyRawQty * (1 - 1e-12), sellRawQty, cappedByShares: sellRawQty > before.shares,
+        buyUsd: p.buyQty * p.buyLimit, sellUsd: p.sellQty * p.sellLimit, buyReached, sellReached,
+        buyRoundedAway: p.buyLimit > 0 && Math.min(buyRawQty, cashCapQty) > 0 && p.buyQty === 0, // whole-share rounding left nothing
+        sellRoundedAway: Math.min(sellRawQty, before.shares) > 0 && p.sellQty === 0,
+      };
+      out.touches = { buy: p.buyQty > 0 && buyReached, sell: p.sellQty > 0 && sellReached };
+      out.touches.both = out.touches.buy && out.touches.sell;
+    }
+
+    // fills, in the order they happened, with what the engine knew at each
+    let ocrNow = before.ocr;
+    for (const f of fillsByDay.get(i) || []) {
+      if (f.side === 'init') { out.fills.push({ ...f, usd: f.qty * f.price, gap: false, healthBefore: clamp01(ocrNow / c.baseline) }); ocrNow -= f.qty * f.price; continue; }
+      const usd = f.qty * f.price;
+      const healthBefore = clamp01(ocrNow / c.baseline);
+      const gap = f.side === 'buy' ? bar.open <= f.limit : bar.open >= f.limit;
+      const ef = { ...f, usd, gap, healthBefore };
+      if (f.side === 'buy') ocrNow -= usd;
+      else { ef.kept = usd - f.income; ef.incomeShare = usd > 0 ? f.income / usd : 0; ocrNow += usd - f.income; }
+      out.fills.push(ef);
+    }
+    cache.set(i, out);
+    return out;
+  }
+
+  // First day each teachable situation happens, by key. Scanning uses the same plan/fills the page shows.
+  function findMoments() {
+    const m = {};
+    const set = (k, i) => { if (m[k] === undefined) m[k] = i; };
+    set('dayOne', 0);
+    if (w >= 2 && n > w + 2) set('warmup', Math.min(w, 6));
+    if (n > w + 1) set('firstOrders', w + 1);
+    let worst = null, best = null;
+    for (let i = 1; i < n; i++) {
+      const r = bars[i].close / bars[i - 1].close - 1;
+      if (!worst || r < worst.r) worst = { i, r };
+      if (!best || r > best.r) best = { i, r };
+      const p = plan(i);
+      if (!p) continue;
+      const bar = bars[i];
+      const fs = (fillsByDay.get(i) || []).filter((f) => f.side !== 'init');
+      const buys = fs.filter((f) => f.side === 'buy'), sells = fs.filter((f) => f.side === 'sell');
+      const buyReached = p.buyLimit > 0 && bar.low <= p.buyLimit, sellReached = bar.high >= p.sellLimit;
+      if (!fs.length && !buyReached && !sellReached) set('quiet', i);
+      if (buys.length) {
+        set('firstBuy', i);
+        if (bar.open <= p.buyLimit) set('gapBuy', i);
+        if (p.buyFactor < 1 - 1e-9) set('shrunkBuy', i);
+      }
+      if (sells.length) {
+        set('firstSell', i);
+        if (sells.some((f) => f.income > 0)) set('firstIncome', i); else set('noIncome', i);
+        if (bar.open >= p.sellLimit) set('gapSell', i);
+      }
+      if (p.buyQty > 0 && p.sellQty > 0 && bar.low <= p.buyLimit && bar.high >= p.sellLimit) set('both', i);
+      if (p.buyLimit > 0 && p.buyQty === 0 && buyReached && days[i - 1].ocr < 0.01 * c.baseline) set('noCash', i);
+    }
+    if (worst) m.crash = worst.i;
+    if (best) m.rally = best.i;
+    return m;
+  }
+
+  // nearest day with a trade strictly after (dir > 0) or before (dir < 0) day i; null when none
+  function nextTrade(i, dir) {
+    if (dir > 0) { for (const t of tradeDays) if (t > i) return t; return null; }
+    for (let k = tradeDays.length - 1; k >= 0; k--) if (tradeDays[k] < i) return tradeDays[k];
+    return null;
+  }
+
+  const bh = E.buyAndHold(bars, c);
+  const last = days[n - 1];
+  const reg = res.fills.filter((f) => f.side !== 'init');
+  const summary = {
+    final: last.equity, banked: last.banked, account: last.equityExBanked, shares: last.shares, cash: last.ocr, hold: bh[n - 1].equity,
+    buys: reg.filter((f) => f.side === 'buy').length, sells: reg.filter((f) => f.side === 'sell').length, bars: n,
+  };
+
+  return { bars, config: c, res, days, atr, tr, n, w, plan, detail, moments: findMoments(), nextTrade, tradeDays, summary, scaleAt };
+}
+
+module.exports = { buildMachine };
