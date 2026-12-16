@@ -1,8 +1,21 @@
 # Cross-fund study: the machine, compounding versions of it, and plain controls
 
-Generated 2026-12-16 06:17 UTC. **Prices only** (Close, split-adjusted; no dividends), **no fees or taxes**, cash earns **0%**, one fresh $100 on each fund's first day. All data is from Yahoo alone (an aggregator): treat every number as provisional. See `data/build_*.json` for each fund's caveats.
+Generated 2026-12-16 11:36 UTC. **Prices only** (Close, split-adjusted; no dividends), **no fees or taxes**, cash earns **0%**, one fresh $100 on each fund's first day. All data is from Yahoo alone (an aggregator): treat every number as provisional. See `data/build_*.json` for each fund's caveats.
 
 Funds: **SOXL** 2010-03-11 to 2026-12-15, **SOXX** 2010-03-11 to 2026-12-14, **QQQ** 2010-03-11 to 2026-12-14, **TQQQ** 2010-03-11 to 2026-12-14.
+
+## Inputs
+
+Each fund's clean CSV is stored in this repository and pinned by SHA-256 in `data/inputs.lock.json`. "Pinned" means the bytes read for this study are exactly the pinned ones.
+
+| Fund | File | Bars | SHA-256 | Pinned |
+|---|---|---|---|---|
+| SOXL | `data/clean/soxl_daily.csv` | 4218 | `947cd3ea42acf667571f4a380d194d1342a0fe4a3afe6f443d66adf46def493b` | yes |
+| SOXX | `data/clean/soxx_daily.csv` | 4217 | `6ddc8cc60c31a2d79b39f3ec9d2f0629db5cfa1c1aded1efb701e0188b0dfc8a` | yes |
+| QQQ | `data/clean/qqq_daily.csv` | 4217 | `f56c3b8b197c98e58164f58425c5053ff2165571fff484bc82f14bada2945360` | yes |
+| TQQQ | `data/clean/tqqq_daily.csv` | 4217 | `e7f40b9d2ecbd6cfc943015e8ca5b3cf339a6163ed32d1cf04aa7e68bb38dfed` | yes |
+
+Engine: git 00e67b0e63. Variant settings are listed below and in `summary.json`.
 
 ## What was tested
 

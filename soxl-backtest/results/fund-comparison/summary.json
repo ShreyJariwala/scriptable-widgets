@@ -1,9 +1,15 @@
 {
-  "generatedAt": "2026-12-16 06:17 UTC",
+  "generatedAt": "2026-12-16 11:36 UTC",
+  "engine": {
+    "commit": "00e67b0e6359f14385282e13e7d9167ce8555d93",
+    "dirty": false
+  },
   "funds": [
     {
       "symbol": "SOXL",
       "file": "data/clean/soxl_daily.csv",
+      "sha256": "947cd3ea42acf667571f4a380d194d1342a0fe4a3afe6f443d66adf46def493b",
+      "pinned": "locked",
       "first": "2010-03-11",
       "last": "2026-12-15",
       "bars": 4218,
@@ -15,6 +21,8 @@
     {
       "symbol": "SOXX",
       "file": "data/clean/soxx_daily.csv",
+      "sha256": "6ddc8cc60c31a2d79b39f3ec9d2f0629db5cfa1c1aded1efb701e0188b0dfc8a",
+      "pinned": "locked",
       "first": "2010-03-11",
       "last": "2026-12-14",
       "bars": 4217,
@@ -28,6 +36,8 @@
     {
       "symbol": "QQQ",
       "file": "data/clean/qqq_daily.csv",
+      "sha256": "f56c3b8b197c98e58164f58425c5053ff2165571fff484bc82f14bada2945360",
+      "pinned": "locked",
       "first": "2010-03-11",
       "last": "2026-12-14",
       "bars": 4217,
@@ -40,6 +50,8 @@
     {
       "symbol": "TQQQ",
       "file": "data/clean/tqqq_daily.csv",
+      "sha256": "e7f40b9d2ecbd6cfc943015e8ca5b3cf339a6163ed32d1cf04aa7e68bb38dfed",
+      "pinned": "locked",
       "first": "2010-03-11",
       "last": "2026-12-14",
       "bars": 4217,
