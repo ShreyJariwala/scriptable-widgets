@@ -93,4 +93,4 @@ ${banner ? `<div class="banner" role="note"><b>Read first.</b> ${esc(banner)}</d
 <script>window.__DATA__=${json};</script><script>${client}</script></body></html>`;
 }
 
-module.exports = { buildChartHtml };
+module.exports = { buildChartHtml, CSS, esc, pct, usd, num, htmlTable, STRESS_LABEL };

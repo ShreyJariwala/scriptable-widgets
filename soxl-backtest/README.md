@@ -7,7 +7,7 @@ Node only, no dependencies. Rules are pinned down in [SPEC.md](SPEC.md).
 
 | Item | State |
 |---|---|
-| Engine, metrics, rolling starts, stress windows, 1,944-run sensitivity grid | Built, 88 tests pass |
+| Engine, metrics, rolling starts, stress windows, 1,944-run sensitivity grid | Built, 89 tests pass |
 | Card's four worked examples | Reproduced exactly (`test/engine.test.js`) |
 | Independent second implementation, written from SPEC.md by a pass that never saw `src/` | Done. Agrees with the engine on every fill and daily balance across 18 configs x 6 series, 120 random grid cells, and 3,000 random `planOrders` states. Mutation checks confirm the comparison fails when a bug is injected |
 | Dataset builder (merge, repair, split basis, reconcile, provenance) and the format parsers (Nasdaq, Yahoo, Stooq, Alpha Vantage) | Built, tested on synthetic fixtures |
@@ -17,7 +17,7 @@ Node only, no dependencies. Rules are pinned down in [SPEC.md](SPEC.md).
 ## Run it
 
 ```bash
-npm test                                   # 88 tests, a few seconds
+npm test                                   # 89 tests, a few seconds
 
 # 1. put raw CSVs in data/raw/, copy data/build.example.json to data/build.json, fill it in
 node tools/fetch.js <url> data/raw/<file>.csv --source <name>      # optional: records URL, time, hash
@@ -33,11 +33,11 @@ node src/run.js --synthetic whipsaw
 node verify/reconcile_real.js data/clean/soxl_daily.csv
 ```
 
-Open `out/<name>/chart.html` in a browser for the charts (equity on a log scale, drawdowns, cash-reserve
+Open `out/<name>/invest100.html` for the plain "what happens to my $100" story (day one, year-end balances, best and worst moments, what it takes to trade it), and `chart.html` for the analysis charts (equity on a log scale, drawdowns, cash-reserve
 health, where the money sits). It is one self-contained file with light and dark mode, range presets,
 hover readouts, and the tables underneath.
 
-Outputs in `out/<name>/`: `report.md`, `chart.html`, `equity_curve.csv`, `fills.csv`, `sensitivity_grid.csv`,
+Outputs in `out/<name>/`: `report.md`, `invest100.html`, `chart.html`, `equity_curve.csv`, `fills.csv`, `sensitivity_grid.csv`,
 `sensitivity_one_at_a_time.csv`, `rolling_windows.csv`, `summary.json`.
 
 ## What the data step must still do (handoff steps 1 to 3)

@@ -216,7 +216,9 @@
   }
 
   // ---------- panels ----------
-  var P1 = new Panel({ id: 'p-equity', title: 'Account value in dollars, log scale, starting at $100', height: 330, scale: 'log', series: LINES, labels: true, bandLabels: true,
+  var LIN = !!D.linear, SPLIT = !!D.split;
+  var LINES_MAIN = SPLIT ? [LINES[0], LINES[2], LINES[3]] : LINES;
+  var P1 = new Panel({ id: 'p-equity', title: LIN ? 'Value of the original 100 dollars, linear scale' : 'Account value in dollars, log scale, starting at $100', height: 330, scale: LIN ? 'linear' : 'log', yMin: LIN ? 0 : undefined, series: LINES_MAIN, labels: true, bandLabels: true,
     data: function (k) { return D[k]; }, yFmt: money, tipFmt: function (v) { return money(v); }, yLabelW: 56,
     refs: [{ v: 100, label: 'start: $100' }] });
   var P2 = new Panel({ id: 'p-dd', title: 'Drawdown from the running peak', height: 210, series: LINES, labels: true, yMax: 0,
@@ -228,7 +230,9 @@
   var P4 = new Panel({ id: 'p-stack', title: 'Where the strategy money sits: shares, cash reserve, banked income', height: 250, stack: true, series: STACK,
     data: function (k) { return D[k]; }, yFmt: money, tipFmt: function (v) { return money(v); },
     tipExtra: function (i) { return ['Total ' + money(D.pos[i] + D.ocr[i] + D.banked[i])]; } });
-  panels = [P1, P2, P3, P4];
+  var P5 = SPLIT ? new Panel({ id: 'p-bh', title: 'Value of the original 100 dollars if you only bought SOXL, linear scale', height: 300, scale: 'linear', yMin: 0, series: [LINES[1], LINES[3]], labels: true, bandLabels: true,
+    data: function (k) { return D[k]; }, yFmt: money, tipFmt: function (v) { return money(v); }, refs: [{ v: 100, label: 'start: $100' }] }) : null;
+  panels = [P1, P2, P3, P4, P5].filter(function (p) { return p && p.host; });
 
   function drawAll() { panels.forEach(function (p) { p.draw(); }); }
 
@@ -244,7 +248,7 @@
     { id: '2026', label: '2026 slide', r: function () { return [idxFrom('2026-05-01'), N - 1]; } }
   ];
   var bar = document.getElementById('presets');
-  PRESETS.forEach(function (p, k) {
+  if (bar) PRESETS.forEach(function (p, k) {
     var b = document.createElement('button'); b.type = 'button'; b.textContent = p.label; b.setAttribute('aria-pressed', k === 0 ? 'true' : 'false');
     b.addEventListener('click', function () {
       range = p.r(); if (range[1] - range[0] < 10) range = [0, N - 1];
@@ -257,13 +261,14 @@
   // legends
   function legend(id, items) {
     var host = document.getElementById(id);
+    if (!host) return;
     items.forEach(function (s) {
       var span = document.createElement('span'); span.className = 'lg';
       var k = document.createElement('i'); k.className = 'lgkey ' + s.cls + (s.dash ? ' dash' : ''); span.appendChild(k);
       span.appendChild(document.createTextNode(' ' + s.name)); host.appendChild(span);
     });
   }
-  legend('lg-lines', LINES); legend('lg-stack', STACK);
+  legend('lg-lines', LINES_MAIN); legend('lg-stack', STACK); legend('lg-bh', [LINES[1], LINES[3]]);
 
   var rt; window.addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(drawAll, 80); });
   drawAll();

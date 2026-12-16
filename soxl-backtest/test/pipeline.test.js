@@ -148,3 +148,16 @@ test('chart.html is self-contained, carries the banner, embeds parseable data an
   for (let i = 0; i < d.dates.length; i += 37) assert.ok(Math.abs(d.pos[i] + d.ocr[i] + d.banked[i] - d.strat[i]) < 1e-3, `stack != strategy @${i}`);
   assert.match(html, /<table>/); // the table view
 });
+
+test('invest100.html tells the day-one story from the same run, with the synthetic banner and its numbers consistent', () => {
+  const dir = mkdtemp();
+  const out = main(['--synthetic', 'rally', '--out', dir]);
+  const html = fs.readFileSync(path.join(dir, 'invest100.html'), 'utf8');
+  assert.match(html, /If you put \$100 in on/); assert.match(html, /SYNTHETIC DATA/); assert.match(html, /Day one/);
+  assert.doesNotMatch(html, /(src|href)=["']https?:/i);
+  const d = JSON.parse(/window\.__DATA__=(\{.*?\});<\/script>/s.exec(html)[1].replace(/\\u003c/g, '<'));
+  assert.equal(d.split, true); assert.equal(d.linear, true);
+  const last = out.res.days[out.res.days.length - 1];
+  assert.ok(Math.abs(d.strat[d.strat.length - 1] - last.equity) < 1e-3);
+  assert.ok(html.includes(last.equity.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })), 'final equity printed on the page');
+});
