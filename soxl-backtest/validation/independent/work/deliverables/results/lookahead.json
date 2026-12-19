@@ -1,0 +1,24 @@
+{
+ "B1": {
+  "perturbations": 1020,
+  "differences": 0
+ },
+ "B2": {
+  "perturbations": 1020,
+  "differences": 0,
+  "limitComparisons": 260
+ },
+ "A7": {
+  "perturbations": 1020,
+  "differences": 0,
+  "baselineChecks": 1020,
+  "fillComparisons": 260
+ },
+ "days": 204,
+ "seconds": 16.74,
+ "invariantChecks": {
+  "checked": 0,
+  "violations": 0,
+  "runs": 0
+ }
+}

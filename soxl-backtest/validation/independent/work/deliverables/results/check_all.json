@@ -1,0 +1,50 @@
+{
+ "F2 on S0": {
+  "checked": 11664,
+  "violations": 0,
+  "first": null,
+  "seconds": 31.215
+ },
+ "F1 on P1": {
+  "checked": 2916,
+  "violations": 0,
+  "first": null,
+  "seconds": 35.107
+ },
+ "F1 on P2": {
+  "checked": 2916,
+  "violations": 0,
+  "first": null,
+  "seconds": 40.65
+ },
+ "F1 on soxx": {
+  "checked": 2916,
+  "violations": 0,
+  "first": null,
+  "seconds": 51.236
+ },
+ "F1 on qqq": {
+  "checked": 2916,
+  "violations": 0,
+  "first": null,
+  "seconds": 61.292
+ },
+ "F1 on tqqq": {
+  "checked": 2916,
+  "violations": 0,
+  "first": null,
+  "seconds": 69.604
+ },
+ "rolling H252": {
+  "checked": 756,
+  "violations": 0
+ },
+ "rolling H756": {
+  "checked": 660,
+  "violations": 0
+ },
+ "rolling H1260": {
+  "checked": 564,
+  "violations": 0
+ }
+}

@@ -1,0 +1,13 @@
+{
+  "about": "Run each config below on data/soxl_daily.csv (every bar, with its share_scale column) using your own implementation of spec/SPEC.md. Keys not listed take the SPEC section 2 defaults. Write R<k>_days.csv and R<k>_fills.csv for each, with the exact columns in TASK.md section 'Reconciliation outputs'. Do not tune anything to make these look good; they exist so the two implementations can be compared line by line.",
+  "configs": {
+    "R0": {},
+    "R1": { "fillOrder": "buyFirst", "slippageBps": 10 },
+    "R2": { "baselineMode": "scaled" },
+    "R3": { "baselineMode": "scaled", "baseline": 70 },
+    "R4": { "baselineMode": "scaled", "baseline": 70, "incomeWhen": "nearHigh", "incomeHighTol": 0.05 },
+    "R5": { "capital": 10000, "baseline": 5000 },
+    "R6": { "atrMethod": "wilder", "atrWindow": 20, "M": 0.8, "buyFactorMode": "plus25", "fillOrder": "sellFirst" },
+    "R7": { "rounding": "whole", "incomeMode": "reinvested" }
+  }
+}

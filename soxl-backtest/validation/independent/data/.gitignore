@@ -1,0 +1,4 @@
+# copied in by ../setup_data.sh from ../../data/clean (already stored and pinned there)
+*.csv
+other_funds/
+soxl_sources/

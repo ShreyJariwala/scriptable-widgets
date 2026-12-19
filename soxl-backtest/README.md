@@ -15,6 +15,7 @@ Node only, no dependencies. Rules are pinned down in [SPEC.md](SPEC.md).
 | Split history | Yahoo reports 4:1 on 2015-05-20 and 15:1 on 2021-03-02. `verify/split_grid_check.js` confirms both ratios and dates from the prices alone (adjusted prices multiplied by 60, 15 and 1 land back on whole cents, changing on exactly those days). Consistent with the splits, not an issuer notice |
 | **Other funds** | SOXX, QQQ and TQQQ pulled from Yahoo alone (2010-03-11 to 2026-12-14, price-only, no dividends), built with `data/build_<fund>.json`; the Yahoo downloads, the CSVs converted from them and the clean CSVs are all stored in `data/` and pinned by SHA-256 (next row). Splits (SOXX 3:1 twice, TQQQ eight) pass `verify/split_grid_check.js` except TQQQ's oldest stretch, which is too scaled for the whole-cent test and is marked inconclusive. Provisional for the same reasons as SOXL's first 6.8 years |
 | **Pinned input data** | `data/inputs.lock.json` lists the SHA-256, size, row count, date range and origin of every stored price file (12 files: for each of SOXL, SOXX, QQQ and TQQQ the Yahoo JSON as downloaded, the CSV converted from it, and the clean CSV the model reads). Every run checks the file it loads against the lock, refuses a changed file unless told otherwise, and writes the file hash, pin status, engine commit and **every parameter** (marked when changed from default) into `report.md` and `summary.json`. See *Pinned inputs* in `data/README.md` |
+| **Independent validation** | A separate Claude session, given only the spec and the data, wrote its own engine and froze 49 hypotheses before testing (`validation/`). Its engine matches this one **bit for bit** (every daily cell and fill) on eight configurations including the card, the compounding and near-high variants, Wilder ATR, whole-share and slippage runs. Findings: mechanics and look-ahead sound; no parameter setting shows an edge over a matched-exposure account, though its own control is biased against variable exposure; scaled-70% results hinge on the 2026 tail and on tiny parameter changes; at $100 fixed costs and fractional-order assumptions dominate. Read `validation/README.md` and `validation/independent/work/deliverables/REPORT.md` |
 | **Compounding and harvest options** | Opt-in, default off (the defaults reproduce the card exactly, SOXL still ends at $570.4349). `baselineMode: "scaled"` makes the share target a fixed share of the account instead of fixed dollars; `incomeWhen: "nearHigh"` takes income only when the account is within `incomeHighTol` (5%) of its best. SPEC.md section 9; checked by the independent implementation and a 3,000-config fuzz. Switch them on in the machine room's *Tune the machine* panel (presets included) |
 | **Cross-fund study** | `results/fund-comparison/report.md`: 11 machine variants plus buy and hold and share-split controls, on four funds. Summary: a fixed-dollar baseline keeps exposure small, which is why the card's result is linear; compounding lifts the result roughly in line with exposure, but risk-adjusted returns stay near buy and hold's, and no harvest rule tested beat simply holding on most funds. Reproduce with `node tools/compare_funds.js` (below) |
 | **Results on real SOXL data** | **Provisional**, full 16.8 years, one source for the first 6.8 of them. See `results/full-history-provisional/report.md`; run it to get `chart.html`, `invest100.html` and `machine.html`. The earlier 10-year-only run stays in `results/nasdaq10y-provisional/` |
@@ -29,7 +30,7 @@ backtest's own per-day step), and `test/live.test.js` checks that tomorrow's pla
 ## Run it
 
 ```bash
-npm test                                   # 171 tests, about 40 seconds
+npm test                                   # 173 tests, about 40 seconds
 node tools/lock_inputs.js --check          # are the stored price files still exactly the pinned bytes?
 
 # 1. put raw CSVs in data/raw/, copy data/build.example.json to data/build.json, fill it in
@@ -121,6 +122,7 @@ src/machine.js       "machine room" page shell          src/machine_calc.js  one
 src/machine_client.js machine room UI: stages, chart, tour, tuning
 src/study.js         variants and controls for the cross-fund study        tools/compare_funds.js  its CLI
 src/lock.js          pin check for input files          tools/lock_inputs.js  writes and checks data/inputs.lock.json
+validation/          independent engine and report; verify/reconcile_external.js compares two engines cell by cell
 live/                the live planner: core.js, scriptable/ (iPhone app), apps-script/, github-actions/, cli.js, dist/ (built bundles)
 verify/              independent implementation and its notes
 test/                node:test suites; synth.js makes SYNTHETIC series for code-path tests only

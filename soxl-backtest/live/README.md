@@ -48,6 +48,7 @@ Other things to know:
 - **Whole shares.** If your broker has no fractional shares, choose that in settings. On a small account most orders then
   round to zero shares and the machine barely trades; the report says so instead of showing a blank.
 - **No fees, no taxes, cash earns 0%.** Same as the backtest.
+- **Small accounts.** An independent validation (`validation/`) found that on a $100 account the strategy's trades average about $1.45, so a fixed cost of 5 cents per fill alone removes about a fifth of the card's modelled final value, and that the plan assumes limit orders in fractional shares, which many brokers do not accept. Check both with your broker before relying on the plan; with whole shares only the strategy behaves very differently (see the *Whole shares* note).
 
 ## 1. iPhone (Scriptable)
 

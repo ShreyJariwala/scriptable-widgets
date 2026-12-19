@@ -1,0 +1,66 @@
+{
+ "K0": {
+  "buys": 814,
+  "sells": 1093,
+  "actualFinal": 570.4349156583941,
+  "placeboQuantiles": [
+   110.2003064664913,
+   217.13625935789008,
+   269.0044323848391,
+   315.42914023955433,
+   580.0565410599676
+  ],
+  "placeboMean": 294.3625498439683,
+  "pActualNotAbovePlacebo": 0.05547226386806597,
+  "draws": 2000,
+  "shareOfPlaceboAboveActual": 0.055
+ },
+ "K2": {
+  "buys": 376,
+  "sells": 762,
+  "actualFinal": 280.7998165578368,
+  "placeboQuantiles": [
+   95.57367333858532,
+   102.7581015312652,
+   107.96217660014544,
+   113.9481939630053,
+   125.21565002138117
+  ],
+  "placeboMean": 108.86114532813876,
+  "pActualNotAbovePlacebo": 0.0004997501249375312,
+  "draws": 2000,
+  "shareOfPlaceboAboveActual": 0
+ },
+ "K3": {
+  "buys": 397,
+  "sells": 519,
+  "actualFinal": 5632.0101975581,
+  "placeboQuantiles": [
+   38.97446669704201,
+   176.12179568503686,
+   484.3555127226174,
+   1185.1798182694652,
+   3412.808702513194
+  ],
+  "placeboMean": 920.1694219641107,
+  "pActualNotAbovePlacebo": 0.005497251374312844,
+  "draws": 2000,
+  "shareOfPlaceboAboveActual": 0.005
+ },
+ "K4": {
+  "buys": 400,
+  "sells": 514,
+  "actualFinal": 5604.42698576775,
+  "placeboQuantiles": [
+   45.770313960148236,
+   220.74278808199813,
+   628.7129182697831,
+   1702.6806097027982,
+   4731.863081559047
+  ],
+  "placeboMean": 1277.1563923252645,
+  "pActualNotAbovePlacebo": 0.029985007496251874,
+  "draws": 2000,
+  "shareOfPlaceboAboveActual": 0.0295
+ }
+}

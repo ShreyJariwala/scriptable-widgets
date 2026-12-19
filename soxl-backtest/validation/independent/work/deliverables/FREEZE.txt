@@ -1,0 +1,11 @@
+FREEZE of HYPOTHESES.md (Phase 1)
+UTC time: 2026-12-19T12:39:31Z
+No CPT variant, control or statistic had been run on any real price series at this time.
+
+9b87c839fac6c5c4b32d4b02f91d90420aa9d698e0b539996886b245d33fd2d6  HYPOTHESES.md
+4971afe32b953251f17c08560821199bc7ab48c8d0edbd347032565548f85ce0  flagged_bars.json
+2d5e7187325a263eb5a834b06d7db0850997983f4e8fb5288b65a84541a230ca  DATA_AUDIT.md
+9edc6b05d277d8efbd0eb819bf0df8e66922642ad3f1528a6fe49720029523d2  ../code/lib/engine.js
+96297a93505d46c66a5590d080c4047074518a3fe8135dd6d590c490fc133f75  ../code/lib/engine_ref.js
+9108d72d86a8d110b87390f5b44ee941a8c7c097b192b3910a274604058ec750  ../code/lib/invariants.js
+8fb39a65d7fd647ad238fb38abab4d37743f92ed93b9bd925fc75d8c652cd88d  ../code/test_mechanics.js
