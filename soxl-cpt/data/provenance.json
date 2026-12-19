@@ -1,0 +1,51 @@
+{
+  "symbol": "SOXL",
+  "requested_start": "2016-12-16",
+  "requested_end_inclusive": "2026-12-15",
+  "downloaded_utc": "2026-12-16T06:24:30.831331+00:00",
+  "first_bar": "2016-09-01",
+  "last_bar": "2026-12-15",
+  "bar_counts": {
+    "Yahoo Finance (yfinance)": 2585,
+    "Nasdaq Historical Quotes": 1
+  },
+  "action_source": "Yahoo Finance (yfinance)",
+  "snapshot_sha256": "a511d1e6bd7fbc40d6dd67908b7bef33fccc3e0f901d9c71aca3c811ee1bc4e8",
+  "source_urls": {
+    "Yahoo Finance": "https://query2.finance.yahoo.com/v8/finance/chart/SOXL",
+    "Nasdaq Historical Quotes": "https://api.nasdaq.com/api/quote/SOXL/historical"
+  },
+  "provider_attempts": [
+    {
+      "provider": "Yahoo Finance (yfinance)",
+      "valid_bars": 2585,
+      "expected_bars": 2586,
+      "invalid_or_absent_dates": [
+        "2026-12-15"
+      ]
+    },
+    {
+      "provider": "Yahoo Finance (chart API)",
+      "valid_bars": 2585,
+      "expected_bars": 2586,
+      "invalid_or_absent_dates": [
+        "2026-12-15"
+      ]
+    },
+    {
+      "provider": "Nasdaq Historical Quotes",
+      "valid_bars": 2511,
+      "bars_used": 1,
+      "price_overlap": 2510,
+      "price_overlap_within_0_0051": 2505,
+      "max_overlap_price_difference": 0.2526673660278327
+    }
+  ],
+  "data_units": "USD; provider split-normalized OHLC and distributions, not dividend-adjusted",
+  "versions": {
+    "yfinance": "1.8.0",
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "exchange-calendars": "4.13.4"
+  }
+}

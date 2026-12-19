@@ -1,0 +1,91 @@
+scenario,year,return
+Original CPT,2025,0.026907857184286232
+Original CPT,2026,0.6638724091949666
+Fixed-baseline CPT,2025,0.026907857184286232
+Fixed-baseline CPT,2026,0.6638724091949668
+Monthly CPT-C,2025,0.026907857184286232
+Monthly CPT-C,2026,0.13690864159820282
+Buy and hold,2025,0.05153859133551242
+Buy and hold,2026,0.07774706115934782
+Original CPT / sell-first,2025,0.026907857184286232
+Original CPT / sell-first,2026,0.6638724091949666
+Fixed-baseline CPT / sell-first,2025,0.026907857184286232
+Fixed-baseline CPT / sell-first,2026,0.6638724091949668
+Monthly CPT-C / sell-first,2025,0.026907857184286232
+Monthly CPT-C / sell-first,2026,0.13690864159820282
+Quarterly CPT-C / buy-first,2025,0.026907857184286232
+Quarterly CPT-C / buy-first,2026,0.15323763074739016
+Quarterly CPT-C / sell-first,2025,0.026907857184286232
+Quarterly CPT-C / sell-first,2026,0.15323763074739016
+Annual CPT-C / buy-first,2025,0.026907857184286232
+Annual CPT-C / buy-first,2026,0.6172742051245104
+Annual CPT-C / sell-first,2025,0.026907857184286232
+Annual CPT-C / sell-first,2026,0.6172742051245104
+Original CPT / 5+0 bps / buy-first,2025,0.026633455137430984
+Original CPT / 5+0 bps / buy-first,2026,0.6534205276685765
+Original CPT / 5+0 bps / sell-first,2025,0.026633455137430984
+Original CPT / 5+0 bps / sell-first,2026,0.6534205276685765
+Fixed-baseline CPT / 5+0 bps / buy-first,2025,0.02663345513743076
+Fixed-baseline CPT / 5+0 bps / buy-first,2026,0.6534205276685776
+Fixed-baseline CPT / 5+0 bps / sell-first,2025,0.02663345513743076
+Fixed-baseline CPT / 5+0 bps / sell-first,2026,0.6534205276685776
+Monthly CPT-C / 5+0 bps / buy-first,2025,0.02663345513743076
+Monthly CPT-C / 5+0 bps / buy-first,2026,0.1346811105273662
+Monthly CPT-C / 5+0 bps / sell-first,2025,0.02663345513743076
+Monthly CPT-C / 5+0 bps / sell-first,2026,0.1346811105273662
+Buy and hold / 5+0 bps / buy-first,2025,0.05101308479311584
+Buy and hold / 5+0 bps / buy-first,2026,0.07774673171179525
+Original CPT / 0+10 bps / buy-first,2025,0.026359304589606003
+Original CPT / 0+10 bps / buy-first,2026,0.6224977245873033
+Original CPT / 0+10 bps / sell-first,2025,0.026359304589606003
+Original CPT / 0+10 bps / sell-first,2026,0.6224977245873033
+Fixed-baseline CPT / 0+10 bps / buy-first,2025,0.02635930458960578
+Fixed-baseline CPT / 0+10 bps / buy-first,2026,0.6224977245873029
+Fixed-baseline CPT / 0+10 bps / sell-first,2025,0.02635930458960578
+Fixed-baseline CPT / 0+10 bps / sell-first,2026,0.6224977245873029
+Monthly CPT-C / 0+10 bps / buy-first,2025,0.02635930458960578
+Monthly CPT-C / 0+10 bps / buy-first,2026,0.13290446051875393
+Monthly CPT-C / 0+10 bps / sell-first,2025,0.02635930458960578
+Monthly CPT-C / 0+10 bps / sell-first,2026,0.13290446051875393
+Buy and hold / 0+10 bps / buy-first,2025,0.05048810323228037
+Buy and hold / 0+10 bps / buy-first,2026,0.07774640259336074
+Original CPT / 5+10 bps / buy-first,2025,0.026085405147664442
+Original CPT / 5+10 bps / buy-first,2026,0.642305017273858
+Original CPT / 5+10 bps / sell-first,2025,0.026085405147664442
+Original CPT / 5+10 bps / sell-first,2026,0.642305017273858
+Fixed-baseline CPT / 5+10 bps / buy-first,2025,0.02608540514766422
+Fixed-baseline CPT / 5+10 bps / buy-first,2026,0.6423050172738587
+Fixed-baseline CPT / 5+10 bps / sell-first,2025,0.02608540514766422
+Fixed-baseline CPT / 5+10 bps / sell-first,2026,0.6423050172738587
+Monthly CPT-C / 5+10 bps / buy-first,2025,0.02608540514766422
+Monthly CPT-C / 5+10 bps / buy-first,2026,0.129965237661251
+Monthly CPT-C / 5+10 bps / sell-first,2025,0.02608540514766422
+Monthly CPT-C / 5+10 bps / sell-first,2026,0.129965237661251
+Buy and hold / 5+10 bps / buy-first,2025,0.049963645866712536
+Buy and hold / 5+10 bps / buy-first,2026,0.07774607380355225
+Original CPT / 10+25 bps / buy-first,2025,0.02499231060323015
+Original CPT / 10+25 bps / buy-first,2026,0.6894938535222177
+Original CPT / 10+25 bps / sell-first,2025,0.02499231060323015
+Original CPT / 10+25 bps / sell-first,2026,0.6894938535222177
+Fixed-baseline CPT / 10+25 bps / buy-first,2025,0.02499231060323015
+Fixed-baseline CPT / 10+25 bps / buy-first,2026,0.6894938535222186
+Fixed-baseline CPT / 10+25 bps / sell-first,2025,0.02499231060323015
+Fixed-baseline CPT / 10+25 bps / sell-first,2026,0.6894938535222186
+Monthly CPT-C / 10+25 bps / buy-first,2025,0.02499231060323015
+Monthly CPT-C / 10+25 bps / buy-first,2026,0.10873908465433169
+Monthly CPT-C / 10+25 bps / sell-first,2025,0.02499231060323015
+Monthly CPT-C / 10+25 bps / sell-first,2026,0.10873908465433169
+Buy and hold / 10+25 bps / buy-first,2025,0.04787104268611109
+Buy and hold / 10+25 bps / buy-first,2026,0.07774476192074764
+Original CPT / 2025-12-18 / M=0.25,2025,0.02717592820822823
+Original CPT / 2025-12-18 / M=0.25,2026,0.8505819533243761
+Original CPT / 2025-12-18 / M=0.75,2025,0.02742688999939924
+Original CPT / 2025-12-18 / M=0.75,2026,0.4968790835227568
+Fixed-baseline CPT / 2025-12-18 / M=0.25,2025,0.02717592820822823
+Fixed-baseline CPT / 2025-12-18 / M=0.25,2026,0.8505819533243761
+Fixed-baseline CPT / 2025-12-18 / M=0.75,2025,0.02742688999939924
+Fixed-baseline CPT / 2025-12-18 / M=0.75,2026,0.5458079418867599
+Monthly CPT-C / 2025-12-18 / M=0.25,2025,0.02717592820822823
+Monthly CPT-C / 2025-12-18 / M=0.25,2026,0.2921796387470541
+Monthly CPT-C / 2025-12-18 / M=0.75,2025,0.02742688999939924
+Monthly CPT-C / 2025-12-18 / M=0.75,2026,0.06869790015145338

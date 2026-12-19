@@ -1,0 +1,11 @@
+# Locked holdout protocol
+
+Decision date is December 19, 2026. This protocol was recorded before requesting or inspecting the early SOXL holdout bars or running the candidate on that window.
+
+Use the same ticker in a historical window absent from all prior project simulations and price snapshots. The holdout starts at the first 2012 trading session (January 3, 2012 open) and ends August 31, 2016 close, the session before the original project's earliest warmup bar. Use June 1, 2010 through January 2, 2012 to warm up indicators. Preset parameters require no statistical fitting. Data can be downloaded beyond the holdout only to reconcile later stock splits already embedded in provider prices. The simulation and its signals stop at the holdout end.
+
+Compare a fresh $20,000 fixed-baseline CPT account to a fresh $20,000 account using the candidate. Both use the same engine, (B_0 = $10{,}000), (M=0.50), and identical data, distributions and fill rules. Test 5 bps commission plus 10 bps slippage as the primary cost model and 10 plus 25 bps as a prespecified cost stress, with both buy-first and sell-first execution. Use buy-first for the principal comparison.
+
+The single candidate uses fixed CPT order rules. At each actual month-end close, if the split-normalized close is at least its trailing 200-session simple moving average, schedule (B_{next} = \max(B, \min(V/2, 0.5 \times Cash))). Otherwise keep (B_{next}=B). The cash fraction caps the proposed baseline at half of month-end cash and is not an intraday cash floor. Existing baseline increases persist. This replaces historical strategy ranking with one trend filter and one cash constraint. The 200-session rule reuses the original selector's lookback. The half-cash cap is a simple reserve constraint motivated by the developer-period exposure and cash findings.
+
+The candidate earns a favorable verdict only if, after primary costs, its ending wealth exceeds fixed CPT and its maximum closing drawdown is no deeper. Report total return, drawdown, Sharpe, and the stressed cost result even if it fails. Report the first specified rule once, without searching alternate dates, fitting thresholds, or retuning after seeing the holdout. The holdout is unused by this project but retrospective, earlier than the period that motivated the design, and limited to one ETF.

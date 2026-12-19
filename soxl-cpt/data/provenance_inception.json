@@ -1,0 +1,32 @@
+{
+  "symbol": "SOXL",
+  "requested_start": "2016-12-16",
+  "requested_end_inclusive": "2026-12-18",
+  "downloaded_utc": "2026-12-19T10:42:54.538770+00:00",
+  "first_bar": "2010-03-11",
+  "last_bar": "2026-12-18",
+  "bar_counts": {
+    "Yahoo Finance (yfinance)": 4221
+  },
+  "action_source": "Yahoo Finance (yfinance)",
+  "snapshot_sha256": "2a152e416698de13405d579dbe661b3427edfab5d7d49fa61c6579e0bfcc557c",
+  "source_urls": {
+    "Yahoo Finance": "https://query2.finance.yahoo.com/v8/finance/chart/SOXL",
+    "Nasdaq Historical Quotes": "https://api.nasdaq.com/api/quote/SOXL/historical"
+  },
+  "provider_attempts": [
+    {
+      "provider": "Yahoo Finance (yfinance)",
+      "valid_bars": 4221,
+      "expected_bars": 4221,
+      "invalid_or_absent_dates": []
+    }
+  ],
+  "data_units": "USD; provider split-normalized OHLC and distributions, not dividend-adjusted",
+  "versions": {
+    "yfinance": "1.8.0",
+    "pandas": "3.1.2",
+    "numpy": "2.5.5",
+    "exchange-calendars": "4.13.4"
+  }
+}
